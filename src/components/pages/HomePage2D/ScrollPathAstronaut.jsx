@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRootScrollProgress } from '../../../hooks/useRootScrollProgress';
+import { useDevicePerformance } from '../../../hooks/useDevicePerformance';
 import { SCROLL_PATH_D } from './scrollPath';
 
 const ASTRONAUT_SIZE = 48;
@@ -10,6 +11,7 @@ function getReducedMotion() {
 
 export function ScrollPathAstronaut() {
   const { progress } = useRootScrollProgress();
+  const { tier } = useDevicePerformance();
   const pathRef = useRef(null);
   const imageRef = useRef(null);
   const [reducedMotion, setReducedMotion] = useState(() => getReducedMotion());
@@ -30,7 +32,7 @@ export function ScrollPathAstronaut() {
     let y;
     let angle = 0;
 
-    if (reducedMotion) {
+    if (reducedMotion || tier === 'minimal') {
       const total = path.getTotalLength();
       const p = path.getPointAtLength(total / 2);
       x = p.x - ASTRONAUT_SIZE / 2;
@@ -46,7 +48,7 @@ export function ScrollPathAstronaut() {
     }
 
     image.style.transform = `translate(${x}px, ${y}px) rotate(${angle}deg)`;
-  }, [progress, reducedMotion]);
+  }, [progress, reducedMotion, tier]);
 
   return (
     <div
@@ -76,7 +78,7 @@ export function ScrollPathAstronaut() {
           height={ASTRONAUT_SIZE}
           style={{
             transformOrigin: 'center',
-            willChange: reducedMotion ? 'auto' : 'transform',
+            willChange: reducedMotion || tier === 'minimal' ? 'auto' : 'transform',
           }}
         />
       </svg>

@@ -1,28 +1,52 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRootScrollProgress } from '../../../hooks/useRootScrollProgress';
 import { SCROLL_PATH_D } from './scrollPath';
 
 const ASTRONAUT_SIZE = 48;
 
+function getReducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export function ScrollPathAstronaut() {
   const { progress } = useRootScrollProgress();
   const pathRef = useRef(null);
-  const [transform, setTransform] = useState('translate(0px, 0px) rotate(0deg)');
+  const imageRef = useRef(null);
+  const [reducedMotion, setReducedMotion] = useState(() => getReducedMotion());
 
   useEffect(() => {
+    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const handler = () => setReducedMotion(mql.matches);
+    mql.addEventListener('change', handler);
+    return () => mql.removeEventListener('change', handler);
+  }, []);
+
+  useLayoutEffect(() => {
     const path = pathRef.current;
-    if (!path) return;
+    const image = imageRef.current;
+    if (!path || !image) return;
 
-    const total = path.getTotalLength();
-    const len = total * progress;
-    const p1 = path.getPointAtLength(len);
-    const p2 = path.getPointAtLength(Math.min(len + 1, total));
-    const angle = (Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180) / Math.PI;
+    let x;
+    let y;
+    let angle = 0;
 
-    setTransform(
-      `translate(${p1.x - ASTRONAUT_SIZE / 2}px, ${p1.y - ASTRONAUT_SIZE / 2}px) rotate(${angle}deg)`
-    );
-  }, [progress]);
+    if (reducedMotion) {
+      const total = path.getTotalLength();
+      const p = path.getPointAtLength(total / 2);
+      x = p.x - ASTRONAUT_SIZE / 2;
+      y = p.y - ASTRONAUT_SIZE / 2;
+    } else {
+      const total = path.getTotalLength();
+      const len = total * progress;
+      const p1 = path.getPointAtLength(len);
+      const p2 = path.getPointAtLength(Math.min(len + 1, total));
+      angle = (Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180) / Math.PI;
+      x = p1.x - ASTRONAUT_SIZE / 2;
+      y = p1.y - ASTRONAUT_SIZE / 2;
+    }
+
+    image.style.transform = `translate(${x}px, ${y}px) rotate(${angle}deg)`;
+  }, [progress, reducedMotion]);
 
   return (
     <div
@@ -46,13 +70,13 @@ export function ScrollPathAstronaut() {
           strokeOpacity="0.35"
         />
         <image
+          ref={imageRef}
           href="/img/homepage/astronaut-proto.svg"
           width={ASTRONAUT_SIZE}
           height={ASTRONAUT_SIZE}
           style={{
-            transform,
             transformOrigin: 'center',
-            willChange: 'transform',
+            willChange: reducedMotion ? 'auto' : 'transform',
           }}
         />
       </svg>

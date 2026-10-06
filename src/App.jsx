@@ -16,7 +16,11 @@ const HomePageRoute = () => {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if ((tier === "minimal" || tier === "low") && params.get("force") !== "3d") {
-      setLocation("/2d");
+      const variant = params.get("variant");
+      const target = variant === "actual" || variant === "library"
+        ? `/2d?variant=${variant}`
+        : "/2d";
+      setLocation(target);
     }
   }, [tier, setLocation]);
 

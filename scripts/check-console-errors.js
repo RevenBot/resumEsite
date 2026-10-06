@@ -1,7 +1,7 @@
 import { chromium } from "@playwright/test";
 
 const BASE_URL = process.env.PREVIEW_URL || "http://localhost:4173";
-const ROUTES = ["/", "/page/project-memories"];
+const ROUTES = ["/", "/page/project-memories", "/2d"];
 
 const errors = [];
 

@@ -71,7 +71,7 @@ export function ScrollPathAstronaut() {
         />
         <image
           ref={imageRef}
-          href="/img/homepage/astronaut-proto.svg"
+          href="/img/homepage/astronaut.svg"
           width={ASTRONAUT_SIZE}
           height={ASTRONAUT_SIZE}
           style={{

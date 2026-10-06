@@ -4,12 +4,15 @@ import SkillsSection from "./SkillsSection";
 import ProjectsSection from "./ProjectsSection";
 import ContactSection from "./ContactSection";
 import ScrollPathAstronaut from "./ScrollPathAstronaut";
+import LibraryBackground from "./LibraryBackground";
+import { get2dVariant } from "./variantUtils";
 import "./HomePage2D.css";
 
 const HomePage2D = () => {
+  const variant = get2dVariant();
   return (
     <div className="homepage-2d flex flex-column min-h-screen surface-ground text-color" style={{ position: 'relative' }}>
-      <ScrollPathAstronaut />
+      {variant === 'library' ? <LibraryBackground /> : <ScrollPathAstronaut />}
       <Hero />
       <AboutSection />
       <SkillsSection />

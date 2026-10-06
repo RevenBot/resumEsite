@@ -17,8 +17,8 @@
 
 import { chromium } from "@playwright/test";
 
-const BASE_URL = process.env.PREVIEW_URL || "http://localhost:4173";
-const ASTRONAUT_SELECTOR = 'svg image[href="/img/homepage/astronaut.svg"]';
+const BASE_URL = process.env.PREVIEW_URL || "http://localhost:5173";
+const ASTRONAUT_SELECTOR = 'img[src="/img/homepage/astronaut.svg"]';
 
 /** Full WebGL override — simulates a real GPU so tier !== 'minimal'. */
 const WEBGL_REAL_GPU_INIT = () => {
@@ -69,7 +69,11 @@ const MINIMAL_TIER_INIT = () => {
     value: 1,
     configurable: true,
   });
-  HTMLCanvasElement.prototype.getContext = () => null;
+  const origGetContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+    if (type === "webgl" || type === "webgl2") return null;
+    return origGetContext.call(this, type, ...args);
+  };
 };
 
 /** Wait for the SPA to fully mount and settle. */
@@ -98,18 +102,20 @@ async function scrollToBottom(page) {
   await page.waitForTimeout(400);
 }
 
-/** Read the inline style.transform of the astronaut image element. */
+/** Read the CSS left/top/transform of the astronaut <img> element. */
 async function getAstronautTransform(page) {
   return page.evaluate(() => {
-    const allImages = document.querySelectorAll("image");
-    for (const i of allImages) {
-      const href =
-        i.getAttribute("href") ||
-        i.getAttributeNS("http://www.w3.org/1999/xlink", "href");
-      if (href && href.includes("astronaut")) return i.style.transform;
-    }
-    return null;
+    const img = document.querySelector('img[src="/img/homepage/astronaut.svg"]');
+    if (!img) return null;
+    const s = img.style;
+    return { left: s.left, top: s.top, transform: s.transform };
   });
+}
+
+/** Deep-equality check for transform objects returned by getAstronautTransform. */
+function transformEq(a, b) {
+  if (a === null || b === null) return a === b;
+  return a.left === b.left && a.top === b.top && a.transform === b.transform;
 }
 
 /** Create a fresh page with optional init script. */
@@ -137,15 +143,15 @@ async function testNormalScroll(browser) {
     await scrollToBottom(page);
     const transformBottom = await getAstronautTransform(page);
 
-    if (transformTop === transformBottom) {
+    if (transformEq(transformTop, transformBottom)) {
       throw new Error(
         `[Test 1 FAILED] Transform did not change after scroll.\n` +
-          `  Top:    ${transformTop}\n` +
-          `  Bottom: ${transformBottom}`
+          `  Top:    ${JSON.stringify(transformTop)}\n` +
+          `  Bottom: ${JSON.stringify(transformBottom)}`
       );
     }
 
-    console.log(`[Test 1 PASSED] Transform changed with scroll.\n  Top: ${transformTop}\n  Bottom: ${transformBottom}`);
+    console.log(`[Test 1 PASSED] Transform changed with scroll.\n  Top: ${JSON.stringify(transformTop)}\n  Bottom: ${JSON.stringify(transformBottom)}`);
   } finally {
     await context.close();
   }
@@ -165,15 +171,15 @@ async function testReducedMotion(browser) {
     await scrollToBottom(page);
     const transformBottom = await getAstronautTransform(page);
 
-    if (transformTop !== transformBottom) {
+    if (!transformEq(transformTop, transformBottom)) {
       throw new Error(
         `[Test 2 FAILED] Transform changed despite prefers-reduced-motion.\n` +
-          `  Top:    ${transformTop}\n` +
-          `  Bottom: ${transformBottom}`
+          `  Top:    ${JSON.stringify(transformTop)}\n` +
+          `  Bottom: ${JSON.stringify(transformBottom)}`
       );
     }
 
-    console.log(`[Test 2 PASSED] Transform is constant with prefers-reduced-motion.\n  Value: ${transformTop}`);
+    console.log(`[Test 2 PASSED] Transform is constant with prefers-reduced-motion.\n  Value: ${JSON.stringify(transformTop)}`);
   } finally {
     await context.close();
   }
@@ -195,15 +201,15 @@ async function testMinimalTier(browser) {
     await scrollToBottom(page);
     const transformBottom = await getAstronautTransform(page);
 
-    if (transformTop !== transformBottom) {
+    if (!transformEq(transformTop, transformBottom)) {
       throw new Error(
         `[Test 3 FAILED] Transform changed on minimal-tier device.\n` +
-          `  Top:    ${transformTop}\n` +
-          `  Bottom: ${transformBottom}`
+          `  Top:    ${JSON.stringify(transformTop)}\n` +
+          `  Bottom: ${JSON.stringify(transformBottom)}`
       );
     }
 
-    console.log(`[Test 3 PASSED] Transform is constant on minimal-tier device.\n  Value: ${transformTop}`);
+    console.log(`[Test 3 PASSED] Transform is constant on minimal-tier device.\n  Value: ${JSON.stringify(transformTop)}`);
   } finally {
     await context.close();
   }

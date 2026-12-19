@@ -1,4 +1,4 @@
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
 import { Dropdown } from "primereact/dropdown";
 import { get2dVariant } from "../../pages/HomePage2D/variantUtils";
@@ -6,6 +6,7 @@ import "./ModeToggle.css";
 
 const ModeToggle = () => {
   const [location, setLocation] = useLocation();
+  const search = useSearch();
   const { t } = useTranslation("pages");
 
   const is2d = location === "/2d";
@@ -35,7 +36,7 @@ const ModeToggle = () => {
   const variantDropdown =
     import.meta.env.DEV && is2d ? (
       <Dropdown
-        value={get2dVariant()}
+        value={get2dVariant(search)}
         options={[
           { value: "actual", label: t("2dVariantActual") },
           { value: "library", label: t("2dVariantLibrary") },

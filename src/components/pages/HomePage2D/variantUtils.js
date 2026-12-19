@@ -1,5 +1,5 @@
 /**
- * Reads the `variant` query param from the current URL and returns the
+ * Reads the `variant` query param from a search string and returns the
  * active 2D homepage variant.
  *
  * - ?variant=actual  → "actual"   (astronaut scroll-path)
@@ -8,11 +8,9 @@
  *     DEV build  → "actual"
  *     prod build → "library"
  *
- * Call this once at render-time (not at module load) so that it picks up
- * the URL that Vite's router has already navigated to.
  */
-export function get2dVariant() {
-  const params = new URLSearchParams(window.location.search);
+export function get2dVariant(search) {
+  const params = new URLSearchParams(search);
   const variant = params.get('variant');
   if (variant === 'actual' || variant === 'library') {
     return variant;

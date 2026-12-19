@@ -1,3 +1,4 @@
+import { useSearch } from "wouter";
 import Hero from "./Hero";
 import AboutSection from "./AboutSection";
 import SkillsSection from "./SkillsSection";
@@ -9,7 +10,8 @@ import { get2dVariant } from "./variantUtils";
 import "./HomePage2D.css";
 
 const HomePage2D = () => {
-  const variant = get2dVariant();
+  const search = useSearch();
+  const variant = get2dVariant(search);
   return (
     <div className="homepage-2d flex flex-column min-h-screen surface-ground text-color" style={{ position: 'relative' }}>
       {variant === 'library' ? <LibraryBackground /> : <ScrollPathAstronaut />}

@@ -13,7 +13,96 @@ async function pageFor(browser, width) {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("response", response => { if (response.status() >= 400) errors.push(`HTTP ${response.status()} ${response.url()}`); });
   return { context, page, errors };
+}
+
+async function capture(page, name, width) {
+  if (evidence) await page.screenshot({ path: `${evidence}/${name}-${width}.png` });
+}
+
+async function geometry(page, label) {
+  const result = await page.evaluate(() => {
+    const selectors = {
+      terminal: ".site-terminal", theme: ".site-theme-switcher", selector: ".mode-toggle",
+      heading: "#hero h1", subtitle: "#hero p", about: "#hero button", world: "#hero a", footer: "#root > .absolute.bottom-0",
+    };
+    const boxes = Object.fromEntries(Object.entries(selectors).map(([name, selector]) => {
+      const element = document.querySelector(selector);
+      if (!element) throw new Error(`Missing ${name}: ${selector}`);
+      const r = element.getBoundingClientRect();
+      return [name, { left: r.left, right: r.right, top: r.top, bottom: r.bottom }];
+    }));
+    const overlap = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    const pairs = [["terminal", "theme"], ["terminal", "heading"], ["terminal", "subtitle"], ["terminal", "about"], ["terminal", "world"], ["selector", "theme"], ["selector", "terminal"], ["selector", "footer"]];
+    return { boxes, overlaps: Object.fromEntries(pairs.map(([a, b]) => [`${a}/${b}`, overlap(boxes[a], boxes[b])])), overflow: Math.max(document.documentElement.scrollWidth - innerWidth, document.querySelector("#root").scrollWidth - document.querySelector("#root").clientWidth) };
+  });
+  console.log(`geometry ${label}: ${JSON.stringify(result)}`);
+  for (const [pair, area] of Object.entries(result.overlaps)) expect(area, `${label} ${pair}`).toBe(0);
+  expect(result.overflow, `${label} horizontal overflow`).toBeLessThanOrEqual(1);
+  expect(result.boxes.selector.top).toBeGreaterThanOrEqual(-1);
+  expect(result.boxes.selector.right).toBeLessThanOrEqual(page.viewportSize().width + 1);
+}
+
+async function controlChecks(browser, width) {
+  const { context, page, errors } = await pageFor(browser, width);
+  try {
+    await page.goto(`${preview}/2d`);
+    await assertVariant(page, "library");
+    await capture(page, "preview-library-open-selector-closed", width);
+    await geometry(page, `${width} terminal open`);
+    const terminal = page.locator(".site-terminal .p-accordion-header-link");
+    await terminal.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#terminalEditor")).toBeHidden();
+    await capture(page, "preview-library-collapsed", width);
+    await geometry(page, `${width} terminal collapsed`);
+    const selector = page.getByRole("button", { name: /select version/i });
+    await selector.click();
+    await capture(page, "preview-library-collapsed-selector-open", width);
+    await page.keyboard.press("Escape");
+    await terminal.focus();
+    await page.keyboard.press("Enter");
+    const editor = page.locator("#terminalEditor");
+    await expect(editor).toBeVisible();
+    await editor.click();
+    await page.keyboard.type("help");
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".site-terminal")).toContainText("clears the console");
+    expect(await selector.evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    })).toBe(true);
+    await selector.click();
+    const panel = page.locator(".mode-toggle-dropdown-panel:visible");
+    await expect(panel.getByRole("option", { name: "2D" })).toBeVisible();
+    await expect(panel.getByRole("option", { name: "3D" })).toBeVisible();
+    const rect = await panel.boundingBox();
+    expect(rect.x).toBeGreaterThanOrEqual(-1);
+    expect(rect.y).toBeGreaterThanOrEqual(-1);
+    expect(rect.x + rect.width).toBeLessThanOrEqual(width + 1);
+    expect(rect.y + rect.height).toBeLessThanOrEqual(721);
+    await capture(page, "preview-library-selector-open", width);
+    await page.keyboard.press("Escape");
+    await page.locator("#root").evaluate(root => { root.scrollTop = root.scrollHeight; });
+    await geometry(page, `${width} footer`);
+    await capture(page, "preview-library-footer", width);
+    await selector.click();
+    await panel.getByRole("option", { name: "3D" }).click();
+    await expect(page).toHaveURL(/force=3d/);
+    await capture(page, "preview-force3d", width);
+    await page.goto(`${preview}/2d?variant=library`);
+    const about = page.locator("#hero button");
+    await about.scrollIntoViewIfNeeded();
+    await about.click();
+    await expect.poll(() => page.locator("#about").evaluate(element => element.getBoundingClientRect().top)).toBeLessThan(150);
+    await page.goto(`${preview}/2d?variant=library`);
+    const world = page.locator("#hero a");
+    await world.scrollIntoViewIfNeeded();
+    await world.click();
+    await expect(page).toHaveURL(/force=3d/);
+    expect(errors).toEqual([]);
+  } finally { await context.close(); }
 }
 
 async function assertVariant(page, variant) {
@@ -74,6 +163,7 @@ async function previewChecks(browser, width) {
     for (const [query, variant] of [["?variant=actual", "actual"], ["?variant=library", "library"], ["", "library"], ["?variant=invalid", "library"]]) {
       await page.goto(`${preview}/2d${query}`);
       await assertVariant(page, variant);
+      await capture(page, `preview-${query ? query.slice(9) : "bare"}`, width);
       await expect(page.getByRole("button", { name: "Select 2D variant" })).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
@@ -154,6 +244,7 @@ async function devChecks(browser, width) {
   try {
     await page.goto(`${dev}/2d`);
     await assertVariant(page, "actual");
+    await capture(page, "dev-bare-actual", width);
     await page.evaluate(() => { window.__qaMarker = true; });
     const trigger = page.getByRole("button", { name: "Select 2D variant" });
     const selection = page.locator(".mode-toggle .p-dropdown-label").last();
@@ -163,12 +254,14 @@ async function devChecks(browser, width) {
       await expect(page).toHaveURL(new RegExp(`variant=${variant}`));
       await expect(selection).toHaveText(label);
       await assertVariant(page, variant);
+      await capture(page, `dev-switched-${variant}`, width);
       expect(await page.evaluate(() => window.__qaMarker)).toBe(true);
     }
     await page.goBack();
     await expect(page).toHaveURL(/variant=library/);
     await expect(selection).toHaveText("Library");
     await assertVariant(page, "library");
+    await capture(page, "dev-back-library", width);
     expect(await page.evaluate(() => window.__qaMarker)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(errors).toEqual([]);
@@ -178,8 +271,11 @@ async function devChecks(browser, width) {
 
 const browser = await chromium.launch();
 try {
-  for (const width of [375, 1280]) {
-    await previewChecks(browser, width);
-    if (dev) await devChecks(browser, width);
+  for (const width of [375, 768, 1280]) {
+    await controlChecks(browser, width);
+    if (!process.env.CONTROLS_ONLY && width !== 768) {
+      await previewChecks(browser, width);
+      if (dev) await devChecks(browser, width);
+    }
   }
 } finally { await browser.close(); }

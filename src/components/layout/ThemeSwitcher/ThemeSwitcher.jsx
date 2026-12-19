@@ -25,7 +25,7 @@ const ThemeSwitcher = () => {
   };
 
   return (
-    <div className="absolute top-0 right-0 flex xl:align-items-center lg:align-items-center align-items-end justify-content-end text-primary z-2 xl:flex-row lg:flex-row flex-column">
+    <div className="site-theme-switcher absolute top-0 right-0 flex xl:align-items-center lg:align-items-center align-items-end justify-content-end text-primary z-2 xl:flex-row lg:flex-row flex-column">
       <div className="">
         <Dropdown
           value={selectedLang}

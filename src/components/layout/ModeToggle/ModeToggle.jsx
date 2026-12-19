@@ -1,16 +1,8 @@
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { Dropdown } from "primereact/dropdown";
+import { get2dVariant } from "../../pages/HomePage2D/variantUtils";
 import "./ModeToggle.css";
-
-const get2dVariant = () => {
-  const params = new URLSearchParams(window.location.search);
-  const variant = params.get("variant");
-  if (variant === "actual" || variant === "library") {
-    return variant;
-  }
-  return import.meta.env.DEV ? "actual" : "library";
-};
 
 const ModeToggle = () => {
   const [location, setLocation] = useLocation();

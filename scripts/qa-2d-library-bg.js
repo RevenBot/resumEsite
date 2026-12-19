@@ -25,7 +25,7 @@ async function geometry(page, label) {
   const result = await page.evaluate(() => {
     const selectors = {
       terminal: ".site-terminal", theme: ".site-theme-switcher", selector: ".mode-toggle",
-      heading: "#hero h1", subtitle: "#hero p", about: "#hero button", world: "#hero a", footer: "#root > .absolute.bottom-0",
+      panel: "#hero > .max-w-3xl", heading: "#hero h1", subtitle: "#hero p", about: "#hero button", world: "#hero a", footer: "#root > .absolute.bottom-0",
     };
     const boxes = Object.fromEntries(Object.entries(selectors).map(([name, selector]) => {
       const element = document.querySelector(selector);
@@ -34,7 +34,7 @@ async function geometry(page, label) {
       return [name, { left: r.left, right: r.right, top: r.top, bottom: r.bottom }];
     }));
     const overlap = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
-    const pairs = [["terminal", "theme"], ["terminal", "heading"], ["terminal", "subtitle"], ["terminal", "about"], ["terminal", "world"], ["selector", "theme"], ["selector", "terminal"], ["selector", "footer"], ["footer", "about"], ["footer", "world"]];
+    const pairs = [["terminal", "theme"], ["terminal", "heading"], ["terminal", "subtitle"], ["terminal", "about"], ["terminal", "world"], ["selector", "theme"], ["selector", "terminal"], ["selector", "footer"], ["footer", "panel"], ["footer", "heading"], ["footer", "subtitle"], ["footer", "about"], ["footer", "world"]];
     return { boxes, overlaps: Object.fromEntries(pairs.map(([a, b]) => [`${a}/${b}`, overlap(boxes[a], boxes[b])])), overflow: Math.max(document.documentElement.scrollWidth - innerWidth, document.querySelector("#root").scrollWidth - document.querySelector("#root").clientWidth) };
   });
   console.log(`geometry ${label}: ${JSON.stringify(result)}`);

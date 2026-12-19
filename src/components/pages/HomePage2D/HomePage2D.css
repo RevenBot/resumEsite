@@ -9,11 +9,42 @@
   isolation: isolate;
 }
 
+#root:has(> .homepage-2d--library) > .site-theme-switcher {
+  min-height: calc(7rem + env(safe-area-inset-top)) !important;
+}
+
 .homepage-2d--library > #hero.surface-ground {
   background-color: transparent !important;
   align-items: flex-start !important;
   padding-top: 0 !important;
   padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)) !important;
+}
+
+#root:has(> .site-terminal .p-accordion-header-link[aria-expanded="true"]) .homepage-2d--library > #hero > .max-w-3xl {
+  padding: 1rem;
+}
+
+#root:has(> .site-terminal .p-accordion-header-link[aria-expanded="true"]) .homepage-2d--library > #hero h1 {
+  font-size: clamp(2rem, 4vw, 2.5rem) !important;
+  line-height: 1.1 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0.5rem !important;
+}
+
+#root:has(> .site-terminal .p-accordion-header-link[aria-expanded="true"]) .homepage-2d--library > #hero p {
+  font-size: 1rem !important;
+  margin-bottom: 1rem !important;
+}
+
+#root:has(> .site-terminal .p-accordion-header-link[aria-expanded="true"]) .homepage-2d--library > #hero .flex {
+  flex-direction: row !important;
+}
+
+#root:has(> .site-terminal .p-accordion-header-link[aria-expanded="true"]) .homepage-2d--library > #hero .p-button {
+  flex: 1;
+  max-width: 14rem;
+  font-size: 0.8rem;
+  padding: 0.75rem;
 }
 
 @media (min-width: 769px) {

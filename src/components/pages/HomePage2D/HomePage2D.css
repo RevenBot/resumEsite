@@ -11,6 +11,15 @@
 
 .homepage-2d--library > #hero.surface-ground {
   background-color: transparent !important;
+  align-items: flex-start !important;
+  padding-top: 0 !important;
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)) !important;
+}
+
+@media (min-width: 769px) {
+  .homepage-2d--library > #hero.surface-ground {
+    padding-top: 3rem !important;
+  }
 }
 
 .homepage-2d--library > #hero > .max-w-3xl {

@@ -34,7 +34,7 @@ async function geometry(page, label) {
       return [name, { left: r.left, right: r.right, top: r.top, bottom: r.bottom }];
     }));
     const overlap = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
-    const pairs = [["terminal", "theme"], ["terminal", "heading"], ["terminal", "subtitle"], ["terminal", "about"], ["terminal", "world"], ["selector", "theme"], ["selector", "terminal"], ["selector", "footer"]];
+    const pairs = [["terminal", "theme"], ["terminal", "heading"], ["terminal", "subtitle"], ["terminal", "about"], ["terminal", "world"], ["selector", "theme"], ["selector", "terminal"], ["selector", "footer"], ["footer", "about"], ["footer", "world"]];
     return { boxes, overlaps: Object.fromEntries(pairs.map(([a, b]) => [`${a}/${b}`, overlap(boxes[a], boxes[b])])), overflow: Math.max(document.documentElement.scrollWidth - innerWidth, document.querySelector("#root").scrollWidth - document.querySelector("#root").clientWidth) };
   });
   console.log(`geometry ${label}: ${JSON.stringify(result)}`);
@@ -49,6 +49,7 @@ async function controlChecks(browser, width) {
   try {
     await page.goto(`${preview}/2d`);
     await assertVariant(page, "library");
+    await page.evaluate(() => document.fonts.ready);
     await capture(page, "preview-library-open-selector-closed", width);
     await geometry(page, `${width} terminal open`);
     const terminal = page.locator(".site-terminal .p-accordion-header-link");
@@ -57,6 +58,26 @@ async function controlChecks(browser, width) {
     await expect(page.locator("#terminalEditor")).toBeHidden();
     await capture(page, "preview-library-collapsed", width);
     await geometry(page, `${width} terminal collapsed`);
+    const clearance = await page.evaluate(() => {
+      const footer = document.querySelector("#root > .absolute.bottom-0").getBoundingClientRect();
+      return [...document.querySelectorAll("#hero button, #hero a")].map(element => {
+        const rect = element.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        return { top: rect.top, bottom: rect.bottom, footerTop: footer.top, hit: element.contains(document.elementFromPoint(x, y)), scrollTop: document.querySelector("#root").scrollTop };
+      });
+    });
+    console.log(`CTA clearance ${width}: ${JSON.stringify(clearance)}`);
+    expect(clearance).toHaveLength(2);
+    for (const action of clearance) {
+      expect(action.scrollTop).toBe(0);
+      expect(action.top).toBeGreaterThanOrEqual(0);
+      expect(action.bottom).toBeLessThanOrEqual(action.footerTop);
+      expect(action.hit).toBe(true);
+    }
+    await page.locator("#hero button").click({ trial: true });
+    await page.locator("#hero a").click({ trial: true });
+    expect(await page.locator("#root").evaluate(root => root.scrollTop)).toBe(0);
     const selector = page.getByRole("button", { name: /select version/i });
     await selector.click();
     await capture(page, "preview-library-collapsed-selector-open", width);

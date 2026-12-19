@@ -21,6 +21,53 @@ async function assertVariant(page, variant) {
   await expect(page.locator(path)).toHaveCount(variant === "actual" ? 1 : 0);
 }
 
+async function assertHeroContrast(page, state) {
+  await page.locator("#hero .p-button-outlined").evaluate(async element => {
+    await Promise.all(element.getAnimations().map(animation => animation.finished));
+  });
+  const ratios = await page.evaluate(() => {
+    const panel = document.querySelector("#hero > .max-w-3xl");
+    const button = document.querySelector("#hero .p-button-outlined");
+    const parse = color => {
+      const values = color.match(/[\d.]+/g).map(Number);
+      return [values[0], values[1], values[2], values[3] ?? 1];
+    };
+    const blend = (front, back) => front.slice(0, 3).map((value, i) => value * front[3] + back[i] * (1 - front[3]));
+    const luminance = color => color.map(value => {
+      const c = value / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    }).reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
+    const ratio = (foreground, background) => {
+      const a = luminance(blend(parse(foreground), background));
+      const b = luminance(background);
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    };
+    const panelColor = parse(getComputedStyle(panel).backgroundColor);
+    const background = panelColor.slice(0, 3);
+    const style = getComputedStyle(button);
+    const buttonBackground = blend(parse(style.backgroundColor), background);
+    return {
+      panelAlpha: panelColor[3],
+      heading: ratio(getComputedStyle(panel.querySelector("h1")).color, background),
+      subtitle: ratio(getComputedStyle(panel.querySelector("p")).color, background),
+      about: ratio(style.color, buttonBackground),
+      border: ratio(style.borderTopColor, background),
+      outline: ratio(style.outlineColor, background),
+      outlineStyle: style.outlineStyle,
+      outlineWidth: parseFloat(style.outlineWidth),
+    };
+  });
+  console.log(`hero contrast ${state}: ${JSON.stringify(ratios)}`);
+  expect(ratios.panelAlpha).toBe(1);
+  for (const key of ["heading", "subtitle", "about"]) expect(ratios[key], `${state} ${key}`).toBeGreaterThanOrEqual(4.5);
+  expect(ratios.border, `${state} border`).toBeGreaterThanOrEqual(3);
+  if (state.includes("focus")) {
+    expect(ratios.outlineStyle).not.toBe("none");
+    expect(ratios.outlineWidth).toBeGreaterThanOrEqual(2);
+    expect(ratios.outline).toBeGreaterThanOrEqual(3);
+  }
+}
+
 async function previewChecks(browser, width) {
   const { context, page, errors } = await pageFor(browser, width);
   try {
@@ -45,13 +92,55 @@ async function previewChecks(browser, width) {
     expect(dimensions.height).toBeGreaterThanOrEqual(720);
     await page.evaluate(() => document.fonts.ready);
     if (evidence) await page.screenshot({ path: `${evidence}/library-${width}.png` });
-    const clip = { x: width - 25, y: 400, width: 20, height: 20 };
-    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x + 10, y + 10)?.id, clip)).toBe("hero");
+    await page.locator("#hero").scrollIntoViewIfNeeded();
+    const clip = await page.evaluate(() => {
+      const hero = document.querySelector("#hero");
+      const box = hero.getBoundingClientRect();
+      const exclusions = [...document.querySelectorAll(".site-terminal, #hero > .max-w-3xl, #hero button, #hero a, .mode-toggle")]
+        .map(element => element.getBoundingClientRect());
+      const size = 8;
+      for (let y = Math.ceil(Math.max(box.top + 4, 16)); y + size <= Math.min(box.bottom - 4, innerHeight - 16); y += 4) {
+        for (let x = Math.ceil(Math.max(box.left + 4, 16)); x + size <= Math.min(box.right - 4, innerWidth - 16); x += 4) {
+          if (exclusions.some(rect => x < rect.right && x + size > rect.left && y < rect.bottom && y + size > rect.top)) continue;
+          let clear = true;
+          for (let dy = 0; dy < size && clear; dy++) {
+            for (let dx = 0; dx < size; dx++) {
+              if (document.elementFromPoint(x + dx + 0.5, y + dy + 0.5) !== hero) { clear = false; break; }
+            }
+          }
+          if (clear) return { x, y, width: size, height: size, topElement: hero.id };
+        }
+      }
+      return null;
+    });
+    expect(clip, "visible unobstructed hero patch").not.toBeNull();
+    console.log(`hero pixel probe ${width}: ${JSON.stringify(clip)}`);
+    expect(clip.topElement).toBe("hero");
+    delete clip.topElement;
     const visible = await page.screenshot({ clip });
     await img.evaluate(element => { element.style.visibility = "hidden"; });
     const hidden = await page.screenshot({ clip });
     expect(visible.equals(hidden), "library must contribute visible hero-edge pixels").toBe(false);
     await img.evaluate(element => { element.style.visibility = ""; });
+    const cta = page.locator("#hero .p-button-outlined");
+    for (const theme of ["dark", "light"]) {
+      await page.mouse.move(0, 0);
+      await assertHeroContrast(page, `${theme} default`);
+      await cta.hover();
+      await assertHeroContrast(page, `${theme} hover`);
+      await page.mouse.down();
+      await assertHeroContrast(page, `${theme} active`);
+      await page.mouse.up();
+      await page.keyboard.press("Tab");
+      await cta.focus();
+      await assertHeroContrast(page, `${theme} focus`);
+      if (theme === "dark") {
+        const previousPanel = await page.locator("#hero > .max-w-3xl").evaluate(element => getComputedStyle(element).backgroundColor);
+        await page.locator(".site-theme-switcher .pi-moon").click();
+        await expect(page.locator("#theme-link")).toHaveAttribute("href", /lara-light-purple/);
+        await expect.poll(() => page.locator("#hero > .max-w-3xl").evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe(previousPanel);
+      }
+    }
     const about = page.locator("#about");
     await page.locator("#hero button").click();
     await expect.poll(() => about.evaluate(element => element.getBoundingClientRect().top)).toBeLessThan(150);

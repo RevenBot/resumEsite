@@ -13,7 +13,7 @@ const HomePage2D = () => {
   const search = useSearch();
   const variant = get2dVariant(search);
   return (
-    <div className="homepage-2d flex flex-column min-h-screen surface-ground text-color" style={{ position: 'relative' }}>
+    <div className={`homepage-2d${variant === 'library' ? ' homepage-2d--library' : ''} flex flex-column min-h-screen surface-ground text-color`} style={{ position: 'relative' }}>
       {variant === 'library' ? <LibraryBackground /> : <ScrollPathAstronaut />}
       <Hero />
       <AboutSection />

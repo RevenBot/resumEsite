@@ -1,133 +1,96 @@
-/**
- * qa-2d-library-bg.js
- *
- * Playwright QA script for the 2D homepage URL-driven variant switch.
- * Verifies:
- * 1. ?variant=actual  → renders the ScrollPathAstronaut (SVG scroll-path + astronaut img)
- *                        and does NOT render the library background img.
- * 2. ?variant=library → renders the LibraryBackground (library-bg.jpg img)
- *                        and does NOT render the scroll-path SVG.
- *
- * Run against the preview server:
- *   node scripts/qa-2d-library-bg.js
- */
+import { chromium, expect } from "@playwright/test";
 
-import { chromium } from "@playwright/test";
+const preview = process.env.PREVIEW_URL || "http://localhost:5173";
+const dev = process.env.DEV_URL;
+const image = ".library-background__library";
+const scrollPath = "M 200,250 C 80,550 320,750 200,950 S 80,1350 200,1700 S 320,2050 200,2450 S 80,2800 200,3050";
+const path = `svg path[d="${scrollPath}"]`;
+const evidence = process.env.EVIDENCE_DIR;
 
-const BASE_URL = process.env.PREVIEW_URL || "http://localhost:5173";
-
-const SCROLL_PATH_D =
-  "M 200,250" +
-  " C 80,550 320,750 200,950" +
-  " S 80,1350 200,1700" +
-  " S 320,2050 200,2450" +
-  " S 80,2800 200,3050";
-
-/** Wait for the SPA to fully mount and settle. */
-async function waitForMount(page) {
-  await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(2000);
-}
-
-/** Create a fresh page, navigate to the given URL, and wait for mount. */
-async function freshPage(browser, url) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+async function pageFor(browser, width) {
+  const context = await browser.newContext({ viewport: { width, height: 720 }, reducedMotion: "reduce", locale: "en" });
   const page = await context.newPage();
-  await page.goto(url, { waitUntil: "load", timeout: 30000 });
-  await waitForMount(page);
-  return { page, context };
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  return { context, page, errors };
 }
 
-// ---------------------------------------------------------------------------
-// Test 1: ?variant=actual → ScrollPathAstronaut, no library-bg.jpg
-// ---------------------------------------------------------------------------
-async function testVariantActual(browser) {
-  const { page, context } = await freshPage(browser, `${BASE_URL}/2d?variant=actual`);
+async function assertVariant(page, variant) {
+  await expect(page.locator(image)).toHaveCount(variant === "library" ? 1 : 0);
+  await expect(page.locator(path)).toHaveCount(variant === "actual" ? 1 : 0);
+}
 
+async function previewChecks(browser, width) {
+  const { context, page, errors } = await pageFor(browser, width);
   try {
-    // Assert scroll-path SVG path exists (unique to ScrollPathAstronaut)
-    const scrollPathExists = await page.locator(`svg path[d="${SCROLL_PATH_D}"]`).count();
-    if (scrollPathExists === 0) {
-      throw new Error(
-        `[Test 1 FAILED] ScrollPathAstronaut SVG path not found on /2d?variant=actual`
-      );
+    for (const [query, variant] of [["?variant=actual", "actual"], ["?variant=library", "library"], ["", "library"], ["?variant=invalid", "library"]]) {
+      await page.goto(`${preview}/2d${query}`);
+      await assertVariant(page, variant);
+      await expect(page.getByRole("button", { name: "Select 2D variant" })).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
-
-    // Assert library-bg.jpg is NOT present
-    const libraryBgCount = await page.locator('img[src="/img/homepage/library-bg.jpg"]').count();
-    if (libraryBgCount > 0) {
-      throw new Error(
-        `[Test 1 FAILED] img[src="/img/homepage/library-bg.jpg"] should NOT exist on /2d?variant=actual`
-      );
-    }
-
-    console.log(
-      `[Test 1 PASSED] /2d?variant=actual → ScrollPathAstronaut present, library-bg.jpg absent`
-    );
-  } finally {
-    await context.close();
-  }
+    await page.goto(`${preview}/2d?variant=library`);
+    const img = page.locator(image);
+    const dimensions = await img.evaluate(async element => {
+      await element.decode();
+      const rect = element.getBoundingClientRect();
+      return { naturalWidth: element.naturalWidth, naturalHeight: element.naturalHeight, x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+    });
+    expect(dimensions.naturalWidth).toBeGreaterThan(0);
+    expect(dimensions.naturalHeight).toBeGreaterThan(0);
+    expect(dimensions.x).toBeLessThanOrEqual(0);
+    expect(dimensions.y).toBeLessThanOrEqual(0);
+    expect(dimensions.width).toBeGreaterThanOrEqual(width);
+    expect(dimensions.height).toBeGreaterThanOrEqual(720);
+    await page.evaluate(() => document.fonts.ready);
+    if (evidence) await page.screenshot({ path: `${evidence}/library-${width}.png` });
+    const clip = { x: width - 25, y: 400, width: 20, height: 20 };
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x + 10, y + 10)?.id, clip)).toBe("hero");
+    const visible = await page.screenshot({ clip });
+    await img.evaluate(element => { element.style.visibility = "hidden"; });
+    const hidden = await page.screenshot({ clip });
+    expect(visible.equals(hidden), "library must contribute visible hero-edge pixels").toBe(false);
+    await img.evaluate(element => { element.style.visibility = ""; });
+    const about = page.locator("#about");
+    await page.locator("#hero button").click();
+    await expect.poll(() => about.evaluate(element => element.getBoundingClientRect().top)).toBeLessThan(150);
+    expect(errors).toEqual([]);
+    console.log(`preview ${width}: variants, decoded cover image, visible pixels, CTA and console PASS`);
+  } finally { await context.close(); }
 }
 
-// ---------------------------------------------------------------------------
-// Test 2: ?variant=library → LibraryBackground (library-bg.jpg), no scroll-path
-// ---------------------------------------------------------------------------
-async function testVariantLibrary(browser) {
-  const { page, context } = await freshPage(browser, `${BASE_URL}/2d?variant=library`);
-
+async function devChecks(browser, width) {
+  const { context, page, errors } = await pageFor(browser, width);
   try {
-    // Assert library-bg.jpg exists (unique to LibraryBackground)
-    const libraryBgCount = await page.locator('img[src="/img/homepage/library-bg.jpg"]').count();
-    if (libraryBgCount === 0) {
-      throw new Error(
-        `[Test 2 FAILED] img[src="/img/homepage/library-bg.jpg"] not found on /2d?variant=library`
-      );
+    await page.goto(`${dev}/2d`);
+    await assertVariant(page, "actual");
+    await page.evaluate(() => { window.__qaMarker = true; });
+    const trigger = page.getByRole("button", { name: "Select 2D variant" });
+    const selection = page.locator(".mode-toggle .p-dropdown-label").last();
+    for (const [label, variant] of [["Library", "library"], ["Actual", "actual"]]) {
+      await trigger.click();
+      await page.getByRole("option", { name: label }).click();
+      await expect(page).toHaveURL(new RegExp(`variant=${variant}`));
+      await expect(selection).toHaveText(label);
+      await assertVariant(page, variant);
+      expect(await page.evaluate(() => window.__qaMarker)).toBe(true);
     }
-
-    // Assert scroll-path SVG path is NOT present
-    const scrollPathExists = await page.locator(`svg path[d="${SCROLL_PATH_D}"]`).count();
-    if (scrollPathExists > 0) {
-      throw new Error(
-        `[Test 2 FAILED] ScrollPathAstronaut SVG path should NOT exist on /2d?variant=library`
-      );
-    }
-
-    console.log(
-      `[Test 2 PASSED] /2d?variant=library → library-bg.jpg present, ScrollPathAstronaut absent`
-    );
-  } finally {
-    await context.close();
-  }
+    await page.goBack();
+    await expect(page).toHaveURL(/variant=library/);
+    await expect(selection).toHaveText("Library");
+    await assertVariant(page, "library");
+    expect(await page.evaluate(() => window.__qaMarker)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(errors).toEqual([]);
+    console.log(`dev ${width}: Library/Actual switch and Back without reload PASS`);
+  } finally { await context.close(); }
 }
 
-// ---------------------------------------------------------------------------
-// Main runner
-// ---------------------------------------------------------------------------
-(async () => {
-  const browser = await chromium.launch();
-  let exitCode = 0;
-
-  const tests = [
-    { name: "?variant=actual  → ScrollPathAstronaut", fn: testVariantActual },
-    { name: "?variant=library → LibraryBackground", fn: testVariantLibrary },
-  ];
-
-  for (const test of tests) {
-    try {
-      await test.fn(browser);
-    } catch (err) {
-      console.error(`\n[ERROR] ${test.name}: ${err.message}\n`);
-      exitCode = 1;
-    }
+const browser = await chromium.launch();
+try {
+  for (const width of [375, 1280]) {
+    await previewChecks(browser, width);
+    if (dev) await devChecks(browser, width);
   }
-
-  await browser.close();
-
-  if (exitCode === 0) {
-    console.log("\n✓ All assertions passed.");
-  } else {
-    console.error("\n✗ One or more assertions failed.");
-  }
-
-  process.exit(exitCode);
-})();
+} finally { await browser.close(); }

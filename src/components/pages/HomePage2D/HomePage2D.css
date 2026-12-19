@@ -5,6 +5,14 @@
   scroll-behavior: smooth;
 }
 
+.homepage-2d--library {
+  isolation: isolate;
+}
+
+.homepage-2d--library > #hero.surface-ground {
+  background-color: transparent !important;
+}
+
 /* Enable text selection on the 2D page.
    The global rule in index.css disables selection for the 3D canvas interactions,
    but a scrollable text page needs selectable text. */

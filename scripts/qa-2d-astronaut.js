@@ -123,7 +123,7 @@ async function freshPage(browser, initFn) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   if (initFn) await context.addInitScript(initFn);
   const page = await context.newPage();
-  await page.goto(`${BASE_URL}/2d`, { waitUntil: "load", timeout: 30000 });
+  await page.goto(`${BASE_URL}/2d?variant=actual`, { waitUntil: "load", timeout: 30000 });
   await waitForMount(page);
   await waitForAstronaut(page);
   return { page, context };

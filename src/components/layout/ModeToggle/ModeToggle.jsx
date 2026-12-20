@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
 import { Dropdown } from "primereact/dropdown";
@@ -8,8 +9,11 @@ const ModeToggle = () => {
   const [location, setLocation] = useLocation();
   const search = useSearch();
   const { t } = useTranslation("pages");
+  const [versionHost, setVersionHost] = useState(null);
+  const [variantHost, setVariantHost] = useState(null);
 
   const is2d = location === "/2d";
+  const isLibrary = is2d && get2dVariant(search) === "library";
   const currentVersion = is2d ? "2d" : "3d";
 
   const versionOptions = [
@@ -30,6 +34,7 @@ const ModeToggle = () => {
       }}
       ariaLabel={t("selectVersion")}
       panelClassName="mode-toggle-dropdown-panel"
+      appendTo={isLibrary ? versionHost : undefined}
     />
   );
 
@@ -46,13 +51,14 @@ const ModeToggle = () => {
         }}
         ariaLabel={t("select2dVariant")}
         panelClassName="mode-toggle-dropdown-panel"
+        appendTo={isLibrary ? variantHost : undefined}
       />
     ) : null;
 
   return (
-    <div className="mode-toggle">
-      {versionDropdown}
-      {variantDropdown}
+    <div className={`mode-toggle${isLibrary ? " mode-toggle--library" : ""}`}>
+      <div>{versionDropdown}{isLibrary && <div ref={setVersionHost} />}</div>
+      {variantDropdown && <div>{variantDropdown}{isLibrary && <div ref={setVariantHost} />}</div>}
     </div>
   );
 };

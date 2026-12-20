@@ -40,8 +40,124 @@ async function geometry(page, label) {
   console.log(`geometry ${label}: ${JSON.stringify(result)}`);
   for (const [pair, area] of Object.entries(result.overlaps)) expect(area, `${label} ${pair}`).toBe(0);
   expect(result.overflow, `${label} horizontal overflow`).toBeLessThanOrEqual(1);
-  expect(result.boxes.selector.top).toBeGreaterThanOrEqual(-1);
+  if (await page.locator("#root").evaluate(root => root.scrollTop) === 0) expect(result.boxes.selector.top).toBeGreaterThanOrEqual(-1);
   expect(result.boxes.selector.right).toBeLessThanOrEqual(page.viewportSize().width + 1);
+}
+
+async function localPopup(page, trigger, width) {
+  const hero = page.locator("#hero > .max-w-3xl");
+  const heroTop = () => hero.evaluate(element => element.getBoundingClientRect().top + document.querySelector('#root').scrollTop);
+  const before = await heroTop();
+  await trigger.click();
+  const panel = page.locator(".mode-toggle--library .mode-toggle-dropdown-panel:visible");
+  await expect(panel).toBeVisible();
+  await expect.poll(() => panel.evaluate(element => getComputedStyle(element).opacity)).toBe('1');
+  const details = await panel.evaluate(element => {
+    const r = element.getBoundingClientRect();
+    const intersects = other => {
+      const b = other.getBoundingClientRect();
+      return Math.max(0, Math.min(r.right, b.right) - Math.max(r.left, b.left)) * Math.max(0, Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top));
+    };
+    return { position: getComputedStyle(element).position, left: r.left, right: r.right, top: r.top, bottom: r.bottom, overlaps: [...document.querySelectorAll('.site-terminal, .site-theme-switcher, #hero h1, #hero p, #hero button, #hero a, #projects h2, #projects h3, #projects p')].map(intersects) };
+  });
+  expect(details.position).toBe("static");
+  expect(details.left).toBeGreaterThanOrEqual(0);
+  expect(details.right).toBeLessThanOrEqual(width);
+  expect(details.top).toBeGreaterThanOrEqual(0);
+  expect(details.bottom).toBeLessThanOrEqual(720);
+  expect(details.overlaps.every(area => area === 0)).toBe(true);
+  expect(await heroTop()).toBeGreaterThan(before);
+  const label = (await trigger.getAttribute('aria-label')).includes('variant') ? 'variant' : 'version';
+  await capture(page, `local-${label}-${new URL(page.url()).port}`, width);
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect.poll(async () => Math.abs(await heroTop() - before)).toBeLessThan(1);
+}
+
+async function touchCheck(browser) {
+  const context = await browser.newContext({ viewport: { width: 375, height: 720 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  try {
+    await page.goto(`${preview}/2d?variant=library`);
+    await expect(page.locator(image)).toBeVisible();
+    expect(await page.evaluate(() => [document.documentElement, document.body, document.querySelector('#root')].map(element => getComputedStyle(element).touchAction))).toEqual(['pan-y', 'pan-y', 'pan-y']);
+    const cdp = await context.newCDPSession(page);
+    const start = await page.locator('#root').evaluate(element => element.scrollTop);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y: 600 }] });
+    for (const y of [550, 500, 450, 400, 350, 300]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 300, y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => page.locator('#root').evaluate(element => element.scrollTop)).toBeGreaterThan(start);
+    await page.goto(`${preview}/2d?variant=actual`);
+    await expect(page.locator(path)).toHaveCount(1);
+    expect(await page.evaluate(() => [document.documentElement, document.body, document.querySelector('#root')].map(element => getComputedStyle(element).touchAction))).toEqual(['none', 'none', 'none']);
+  } finally { await context.close(); }
+}
+
+async function footerClearance(page) {
+  const result = await page.evaluate(() => {
+    const selector = document.querySelector('.mode-toggle').getBoundingClientRect();
+    const footer = document.querySelector('#root > .absolute.bottom-0');
+    const box = footer.getBoundingClientRect();
+    const overlap = Math.max(0, Math.min(selector.right, box.right) - Math.max(selector.left, box.left)) * Math.max(0, Math.min(selector.bottom, box.bottom) - Math.max(selector.top, box.top));
+    const hits = [...footer.querySelectorAll('a, a + div')].map(element => {
+      const rect = element.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    });
+    return { overlap, hits, selectorTop: selector.top, selectorRight: selector.right };
+  });
+  expect(result.overlap).toBe(0);
+  expect(result.hits).toEqual([true, true]);
+  expect(result.selectorTop).toBeLessThan(200);
+  expect(result.selectorRight).toBeGreaterThan(300);
+}
+
+async function settledRoundtrip(browser) {
+  const { context, page, errors } = await pageFor(browser, 375);
+  try {
+    await page.goto(`${preview}/2d?variant=actual`);
+    await expect(page.locator(path)).toHaveCount(1);
+    await footerClearance(page);
+    await page.goto(`${preview}/2d`);
+    const selector = page.getByRole('button', { name: /select version/i });
+    await selector.click();
+    await page.getByRole('option', { name: '3D' }).click();
+    await expect(page).toHaveURL(/force=3d/);
+    await expect(page.locator('.mode-toggle .p-dropdown-label').first()).toHaveText('3D');
+    await expect(page.locator('.mode-toggle-dropdown-panel:visible')).toHaveCount(0);
+    await expect(page.locator('canvas')).toBeVisible();
+    await expect.poll(async () => {
+      const png = await page.screenshot({ clip: { x: 0, y: 320, width: 375, height: 300 } });
+      return page.evaluate(async data => {
+        const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width; canvas.height = bitmap.height;
+        const ctx = canvas.getContext('2d'); ctx.drawImage(bitmap, 0, 0);
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        const colors = new Set(); let lit = 0;
+        for (let i = 0; i < pixels.length; i += 64) { if (pixels[i] + pixels[i + 1] + pixels[i + 2] > 30) lit++; colors.add(`${pixels[i] >> 4},${pixels[i + 1] >> 4},${pixels[i + 2] >> 4}`); }
+        return lit > 100 && colors.size > 10;
+      }, png.toString('base64'));
+    }, { timeout: 60000, intervals: [1000] }).toBe(true);
+    await footerClearance(page);
+    await capture(page, 'settled-3d', 375);
+    await page.mouse.move(280, 350); await page.mouse.down(); await page.mouse.move(310, 380, { steps: 5 }); await page.mouse.up();
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 280, y: 350 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 310, y: 380 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(page.locator('canvas')).toBeVisible();
+    await expect(page).toHaveURL(/force=3d/);
+    await selector.click();
+    await page.getByRole('option', { name: '2D' }).click();
+    await expect(page).toHaveURL(/\/2d$/);
+    await expect(page.locator('.mode-toggle .p-dropdown-label').first()).toHaveText('2D');
+    await expect(page.locator('.mode-toggle-dropdown-panel:visible')).toHaveCount(0);
+    await page.locator(image).evaluate(element => element.decode());
+    await expect(page.locator(image)).toBeVisible();
+    await capture(page, 'roundtrip-library', 375);
+    expect(errors).toEqual([]);
+  } finally { await context.close(); }
 }
 
 async function controlChecks(browser, width) {
@@ -52,6 +168,7 @@ async function controlChecks(browser, width) {
     await page.evaluate(() => document.fonts.ready);
     await capture(page, "preview-library-open-selector-closed", width);
     await geometry(page, `${width} terminal open`);
+    await localPopup(page, page.getByRole("button", { name: /select version/i }), width);
     const terminal = page.locator(".site-terminal .p-accordion-header-link");
     await terminal.focus();
     await page.keyboard.press("Enter");
@@ -282,6 +399,18 @@ async function devChecks(browser, width) {
     await expect(page).toHaveURL(/variant=library/);
     await expect(selection).toHaveText("Library");
     await assertVariant(page, "library");
+    await localPopup(page, page.getByRole("button", { name: /select version/i }), width);
+    await localPopup(page, trigger, width);
+    await page.locator('#projects').scrollIntoViewIfNeeded();
+    const scrollGeometry = await page.evaluate(() => {
+      const selector = document.querySelector('.mode-toggle').getBoundingClientRect();
+      const project = document.querySelector('#projects').getBoundingClientRect();
+      return { selectorBottom: selector.bottom, projectTop: project.top, scrollTop: document.querySelector('#root').scrollTop, position: getComputedStyle(document.querySelector('.mode-toggle')).position };
+    });
+    expect(scrollGeometry.scrollTop).toBeGreaterThan(0);
+    expect(scrollGeometry.position).toBe('relative');
+    expect(scrollGeometry.selectorBottom).toBeLessThanOrEqual(scrollGeometry.projectTop);
+    await localPopup(page, trigger, width);
     await capture(page, "dev-back-library", width);
     expect(await page.evaluate(() => window.__qaMarker)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -292,11 +421,13 @@ async function devChecks(browser, width) {
 
 const browser = await chromium.launch();
 try {
+  await touchCheck(browser);
+  await settledRoundtrip(browser);
   for (const width of [375, 768, 1280]) {
     await controlChecks(browser, width);
     if (!process.env.CONTROLS_ONLY && width !== 768) {
       await previewChecks(browser, width);
-      if (dev) await devChecks(browser, width);
     }
+    if (!process.env.CONTROLS_ONLY && dev) await devChecks(browser, width);
   }
 } finally { await browser.close(); }

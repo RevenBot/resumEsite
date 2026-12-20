@@ -125,6 +125,7 @@ async function settledRoundtrip(browser) {
     await expect(page.locator('.mode-toggle .p-dropdown-label').first()).toHaveText('3D');
     await expect(page.locator('.mode-toggle-dropdown-panel:visible')).toHaveCount(0);
     await expect(page.locator('canvas')).toBeVisible();
+    expect(await page.evaluate(() => [document.documentElement, document.body, document.querySelector('#root')].map(element => getComputedStyle(element).touchAction))).toEqual(['none', 'none', 'none']);
     await expect.poll(async () => {
       const png = await page.screenshot({ clip: { x: 0, y: 320, width: 375, height: 300 } });
       return page.evaluate(async data => {

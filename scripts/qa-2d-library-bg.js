@@ -402,17 +402,66 @@ async function devChecks(browser, width) {
     await assertVariant(page, "library");
     await localPopup(page, page.getByRole("button", { name: /select version/i }), width);
     await localPopup(page, trigger, width);
+    expect(await page.evaluate(() => window.__qaMarker)).toBe(true);
+    if (width === 375) {
+      await page.goto(`${dev}/2d?variant=library`);
+      await page.evaluate(() => { window.__qaMarker = true; });
+      expect(await page.locator('#root').evaluate(root => root.scrollTop)).toBe(0);
+      await trigger.click();
+      await expect(page.locator('.mode-toggle-dropdown-panel:visible')).toBeVisible();
+      await capture(page, 'dev-variant-natural-open', width);
+      await page.mouse.move(180, 500);
+      await page.mouse.wheel(0, 360);
+      await expect.poll(() => page.locator('#root').evaluate(root => root.scrollTop)).toBeGreaterThan(0);
+      await expect(page.locator('.mode-toggle-dropdown-panel:visible')).toBeVisible();
+      const clearance = await page.evaluate(() => {
+        const footer = document.querySelector('#root > .absolute.bottom-0').getBoundingClientRect();
+        return [...document.querySelectorAll('#hero > .max-w-3xl, #hero h1, #hero p, #hero button, #hero a')].map(element => {
+          const r = element.getBoundingClientRect();
+          const x = r.left + r.width / 2;
+          const y = r.top + r.height / 2;
+          return { name: element.tagName, top: r.top, bottom: r.bottom, footerTop: footer.top, hit: element.contains(document.elementFromPoint(x, y)) };
+        });
+      });
+      console.log(`open variant hero clearance: ${JSON.stringify(clearance)}`);
+      for (const item of clearance) {
+        expect(item.top).toBeGreaterThanOrEqual(0);
+        expect(item.bottom).toBeLessThanOrEqual(item.footerTop);
+        expect(item.hit).toBe(true);
+      }
+      await page.locator('#hero button').click({ trial: true });
+      await page.locator('#hero a').click({ trial: true });
+      await capture(page, 'dev-variant-hero-reachable', width);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.mode-toggle-dropdown-panel:visible')).toHaveCount(0);
+      await capture(page, 'dev-variant-dismissed', width);
+    }
     await page.locator('#projects').scrollIntoViewIfNeeded();
     const scrollGeometry = await page.evaluate(() => {
       const selector = document.querySelector('.mode-toggle').getBoundingClientRect();
       const project = document.querySelector('#projects').getBoundingClientRect();
-      return { selectorBottom: selector.bottom, projectTop: project.top, scrollTop: document.querySelector('#root').scrollTop, position: getComputedStyle(document.querySelector('.mode-toggle')).position };
+      const controls = [...document.querySelectorAll('.mode-toggle .p-dropdown, .mode-toggle-dropdown-panel')];
+      const text = [...document.querySelectorAll('#projects h2, #projects h3, #projects p')];
+      const intersections = controls.flatMap(control => text.map(item => {
+        const a = control.getBoundingClientRect(); const b = item.getBoundingClientRect();
+        return Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+      }));
+      const hits = text.flatMap(item => [...item.getClientRects()].filter(r => r.width && r.height && r.top >= 0 && r.bottom <= innerHeight).map(r => {
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !!hit?.closest('.mode-toggle, .mode-toggle-dropdown-panel');
+      }));
+      return { selectorBottom: selector.bottom, projectTop: project.top, scrollTop: document.querySelector('#root').scrollTop, position: getComputedStyle(document.querySelector('.mode-toggle')).position, controlCount: controls.length, intersections, hits };
     });
+    console.log(`project scroll ${width}: ${JSON.stringify(scrollGeometry)}`);
     expect(scrollGeometry.scrollTop).toBeGreaterThan(0);
     expect(scrollGeometry.position).toBe('relative');
     expect(scrollGeometry.selectorBottom).toBeLessThanOrEqual(scrollGeometry.projectTop);
-    await localPopup(page, trigger, width);
-    await capture(page, "dev-back-library", width);
+    expect(scrollGeometry.selectorBottom).toBeLessThanOrEqual(0);
+    expect(scrollGeometry.controlCount).toBeGreaterThanOrEqual(2);
+    expect(scrollGeometry.intersections.every(area => area === 0)).toBe(true);
+    expect(scrollGeometry.hits.length).toBeGreaterThan(0);
+    expect(scrollGeometry.hits.every(hit => !hit)).toBe(true);
+    await capture(page, "dev-project-scroll", width);
     expect(await page.evaluate(() => window.__qaMarker)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(errors).toEqual([]);
@@ -422,13 +471,17 @@ async function devChecks(browser, width) {
 
 const browser = await chromium.launch();
 try {
-  await touchCheck(browser);
-  await settledRoundtrip(browser);
-  for (const width of [375, 768, 1280]) {
-    await controlChecks(browser, width);
-    if (!process.env.CONTROLS_ONLY && width !== 768) {
-      await previewChecks(browser, width);
+  if (process.env.LIBRARY_GAPS_ONLY) {
+    await devChecks(browser, 375);
+  } else {
+    await touchCheck(browser);
+    await settledRoundtrip(browser);
+    for (const width of [375, 768, 1280]) {
+      await controlChecks(browser, width);
+      if (!process.env.CONTROLS_ONLY && width !== 768) {
+        await previewChecks(browser, width);
+      }
+      if (!process.env.CONTROLS_ONLY && dev) await devChecks(browser, width);
     }
-    if (!process.env.CONTROLS_ONLY && dev) await devChecks(browser, width);
   }
 } finally { await browser.close(); }

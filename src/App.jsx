@@ -27,15 +27,11 @@ const HomePageRoute = () => {
   }
 
   const params = new URLSearchParams(window.location.search);
-  if (params.get("force") === "3d") {
-    return <HomePage />;
-  }
-
-  if (tier === "minimal" || tier === "low") {
+  if (params.get("force") !== "3d" && (tier === "minimal" || tier === "low")) {
     return null;
   }
 
-  return <HomePage />;
+  return <HomePage tier={tier} />;
 };
 
 export const App = () => {

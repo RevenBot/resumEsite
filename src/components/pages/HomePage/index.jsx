@@ -8,7 +8,9 @@ import Astronaut from "./Astronaut";
 import { useMemo } from "react";
 import pages from "../../../data/pages.js";
 
-const HomePage = () => {
+const swarmCounts = { high: 8000, medium: 3000, low: 1000, minimal: 500 };
+
+const HomePage = ({ tier }) => {
   const p = useMemo(() => pages, []);
   return (
     <Canvas
@@ -28,8 +30,8 @@ const HomePage = () => {
         <Ambient />
       </PresentationControls>
       <Astronaut />
-      <Swarm count={20000} />
-      <Postpro />
+      <Swarm count={swarmCounts[tier] ?? swarmCounts.minimal} />
+      {tier === "high" && <Postpro />}
     </Canvas>
   );
 };

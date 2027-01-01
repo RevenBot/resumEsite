@@ -100,7 +100,7 @@ const Player = () => {
             receiveShadow
             scale={0.4}
             position={[0, -0.5, 0]}
-            src="/spaceship.glb"
+            src="/models/shared/spaceship.glb"
           />
           <SpotLight
             ref={light}

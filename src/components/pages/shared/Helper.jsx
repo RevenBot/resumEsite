@@ -1,7 +1,7 @@
 import { useTexture } from "@react-three/drei";
 
 const Helper = () => {
-  const texture = useTexture("/img/projects/wasd_controls.png");
+  const texture = useTexture("/img/controls/wasd_controls.png");
   const aspect = texture.image
     ? texture.image.width / texture.image.height
     : 1;

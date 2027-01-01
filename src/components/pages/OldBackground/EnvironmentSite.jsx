@@ -9,9 +9,9 @@ function EnvironmentSite({ isMobile }) {
 
   const texture = suspend(async () => {
     const loader = new HDRJPGLoader(gl);
-    let url = "/omegacanistest.jpg";
+    let url = "/img/environments/omegacanistest.jpg";
     if (isMobile) {
-      url = "/omegacanis480.jpg";
+      url = "/img/environments/omegacanis480.jpg";
     }
     const result = await loader.loadAsync(url);
     result.renderTarget.texture.mapping = EquirectangularReflectionMapping;

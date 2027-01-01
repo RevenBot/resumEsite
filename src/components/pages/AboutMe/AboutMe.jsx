@@ -53,7 +53,7 @@ const AboutMe = () => {
                 lineHeight={0.5}
                 receiveShadow
                 position={[-2, 4, 0]}
-                font={"/Inter_Medium_Regular.json"}
+                font={"/fonts/Inter_Medium_Regular.json"}
               >
                 {ready && t("phrase")}
               </Text3D>
@@ -83,7 +83,7 @@ const AboutMe = () => {
                 position={[1, 6, -10]}
                 scale={0.7}
                 material={material}
-                font={"/Inter_Medium_Regular.json"}
+                font={"/fonts/Inter_Medium_Regular.json"}
               >
                 CODE
               </Text3D>

@@ -9,7 +9,7 @@ import { useEffect } from "react";
 
 
 function ImagePlane() {
-  const texture = useTexture("/img/projects/wordle-solver/main3.jpg");
+  const texture = useTexture("/img/projects/wordle-solver/main.png");
   const { gl } = useThree();
 
 

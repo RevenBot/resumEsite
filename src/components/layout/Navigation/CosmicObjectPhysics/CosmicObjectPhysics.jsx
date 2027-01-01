@@ -41,7 +41,7 @@ export default function CosmicObjectPhysics({
           roughness={0.1}
         />
         <Text
-          font="/Orbitron_Bold.woff"
+          font="/fonts/Orbitron_Bold.woff"
           position={[0, 22, 10]}
           fontSize={10}
           color="#050505"

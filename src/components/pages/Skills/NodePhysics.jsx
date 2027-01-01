@@ -43,7 +43,7 @@ const NodePhysical = forwardRef(
     const [hovered, setHovered] = useState(false);
 
     const fontProps = {
-      font: "/Inter-Bold.woff",
+      font: "/fonts/Inter-Bold.woff",
       fontSize: 1,
       letterSpacing: -0.09,
       lineHeight: 0.6,

@@ -49,7 +49,7 @@ A Vite 8 + React 19 portfolio SPA using Three.js, React Three Fiber, PrimeReact,
 
 ## 3D destinations
 
-All six destinations use `src/components/three/ShowRoom/Player.jsx`: the shared Ecctrl player is rendered as `/spaceship.glb`. This is a ground-based controller that can run and jump, not a free-flight vehicle. Use WASD or the arrow keys to move, Shift to run, and Space to jump. Click the canvas to capture the mouse for camera control and press Esc to release it. On devices with a coarse pointer, `src/components/pages/shared/Mobile.jsx` mounts Ecctrl's joystick and Jump button. The shared player reads their input stores alongside the keyboard. Touch-drag rotates the camera without pointer lock; the terminal starts collapsed on phone scenes to leave the canvas clear.
+All six destinations use `src/components/three/ShowRoom/Player.jsx`: the shared Ecctrl player is rendered as `/models/shared/spaceship.glb`. This is a ground-based controller that can run and jump, not a free-flight vehicle. Use WASD or the arrow keys to move, Shift to run, and Space to jump. Click the canvas to capture the mouse for camera control and press Esc to release it. On devices with a coarse pointer, `src/components/pages/shared/Mobile.jsx` mounts Ecctrl's joystick and Jump button. The shared player reads their input stores alongside the keyboard. Touch-drag rotates the camera without pointer lock; the terminal starts collapsed on phone scenes to leave the canvas clear.
 
 Keep Rapier's default fixed timestep in these scenes: variable steps let the player tunnel through the floor when rendering was slow.
 
@@ -81,8 +81,10 @@ The three project galleries use `src/components/three/ShowRoom/Figure.jsx` for h
 
 ## Assets
 
-- Vite treats `**/*.hdr` files as assets via `assetsInclude`.
-- PrimeReact themes are served from `public/themes/`; the default is `lara-dark-purple/theme.css`.
+- Vite copies `public/` to the build output as-is. Reference these files with site-root URLs (for example, `public/fonts/Orbitron_Bold.woff` is `/fonts/Orbitron_Bold.woff`), not imports from `public/`.
+- Use `public/fonts/` for standalone fonts, `public/models/homepage/` for library models, and `public/models/shared/` for models reused across scenes. Images in `public/img/` are grouped by use: `homepage/`, `projects/`, `controls/`, and `environments/`.
+- Keep `public/_redirects` at the deployment root and theme fonts next to their CSS under `public/themes/`. The default theme is `lara-dark-purple/theme.css`; locale files remain under `public/locales/`.
+- Vite treats imported `**/*.hdr` files (under `src/assets/textures/`) as assets via `assetsInclude`.
 - `primeicons` and `primeflex` CSS are imported from `node_modules` in `src/main.jsx`.
 
 ## Deploy

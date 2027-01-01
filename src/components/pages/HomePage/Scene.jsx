@@ -98,7 +98,7 @@ const Scene = ({ objects }) => {
       <Library />
       <Board page={pageId} onClickBack={() => updatePageId(null)} />
         <Text
-        font="/Orbitron_Bold.woff"
+        font="/fonts/Orbitron_Bold.woff"
         position={[15, 0, 130]} 
         fontSize={15}
         color="#fff"

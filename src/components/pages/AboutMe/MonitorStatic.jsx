@@ -38,7 +38,7 @@ function ScreenText({ invert, x = 1, y = 1.1, children, ...props }) {
       <color attach="background" args={[invert ? "black" : "#35c19f"]} />
       <directionalLight position={[10, 10, 5]} />
       <Text
-        font="/Inter-Bold.woff"
+        font="/fonts/Inter-Bold.woff"
         position={[x, y, 0]}
         ref={textRef}
         fontSize={3}
@@ -52,7 +52,7 @@ function ScreenText({ invert, x = 1, y = 1.1, children, ...props }) {
 }
 
 function Screen({ frame, panel, children, ...props }) {
-  const { nodes } = useGLTF("/computers_1-transformed.glb");
+  const { nodes } = useGLTF("/models/shared/computers_1-transformed.glb");
   return (
     <group {...props}>
       <mesh

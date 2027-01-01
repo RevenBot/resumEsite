@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSearch } from "wouter";
 import Hero from "./Hero";
 import AboutSection from "./AboutSection";
+import ExperienceSection from "./ExperienceSection";
 import SkillsSection from "./SkillsSection";
 import ProjectsSection from "./ProjectsSection";
 import ContactSection from "./ContactSection";
@@ -19,6 +20,7 @@ const HomePage2D = () => {
       {variant === 'library' ? <LibraryBackground /> : <ScrollPathAstronaut />}
       <Hero />
       <AboutSection />
+      <ExperienceSection />
       <SkillsSection />
       <ProjectsSection />
       <ContactSection />

@@ -80,7 +80,7 @@ const NodePhysical = forwardRef(
             >
               {name}
             </Text>
-            <Svg position={[0, 0, 0.01]} scale={0.01} src={svgUrl} />
+            {svgUrl && <Svg position={[0, 0, 0.01]} scale={0.01} src={svgUrl} />}
           </CirclePhysical>
         </CirclePhysical>
       </RigidBody>

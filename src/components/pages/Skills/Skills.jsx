@@ -29,8 +29,16 @@ function Skills() {
       restApi,
       mysql,
       postgresql,
+      typescript,
+      vue,
+      java,
+      spring,
+      docker,
+      gitlab,
+      git,
+      bash,
     ],
-  ] = useState(() => [...Array(15)].map(createRef));
+  ] = useState(() => Array.from({ length: 23 }, createRef));
 
   return (
     <>
@@ -89,6 +97,22 @@ function Skills() {
               scale={1.6}
               connectedTo={[frontend, restApi]}
             />
+            <NodePhysical
+              ref={typescript}
+              name="TypeScript"
+              color="#3178c6"
+              position={[-12, 1, -17]}
+              scale={1.6}
+              connectedTo={[react, vue]}
+            />
+            <NodePhysical
+              ref={vue}
+              name="Vue.js"
+              color="#42b883"
+              position={[-8, 1, -21]}
+              scale={1.6}
+              connectedTo={[frontend, restApi]}
+            />
 
             <NodePhysical
               ref={backend}
@@ -97,6 +121,22 @@ function Skills() {
               position={[2, 1, -20]}
               scale={1.6}
               connectedTo={[csharp, python, dotnet]}
+            />
+            <NodePhysical
+              ref={java}
+              name="Java"
+              color="#f89820"
+              position={[12, 1, -18]}
+              scale={1.6}
+              connectedTo={[spring]}
+            />
+            <NodePhysical
+              ref={spring}
+              name="Spring Boot"
+              color="#6db33f"
+              position={[7, 1, -21]}
+              scale={1.6}
+              connectedTo={[backend, restApi]}
             />
             <NodePhysical
               ref={csharp}
@@ -161,6 +201,36 @@ function Skills() {
               position={[10, 1, -2]}
               scale={1.6}
               connectedTo={[]}
+            />
+            <NodePhysical
+              ref={docker}
+              name="Docker"
+              color="#2496ed"
+              position={[-6, 1, -26]}
+              scale={1.6}
+              connectedTo={[backend]}
+            />
+            <NodePhysical
+              ref={gitlab}
+              name="GitLab CI/CD"
+              color="#fc6d26"
+              position={[0, 1, -30]}
+              scale={1.6}
+              connectedTo={[docker, git, bash]}
+            />
+            <NodePhysical
+              ref={git}
+              name="Git"
+              color="#f05032"
+              position={[6, 1, -26]}
+              scale={1.6}
+            />
+            <NodePhysical
+              ref={bash}
+              name="Bash"
+              color="#4eaa25"
+              position={[0, 1, -36]}
+              scale={1.6}
             />
           </NodesPhysics>
           <CosmicObjectPhysics

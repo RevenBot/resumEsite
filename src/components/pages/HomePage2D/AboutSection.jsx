@@ -17,6 +17,7 @@ const AboutSection = () => {
         <div className="flex flex-column gap-2 text-center md:text-left">
           <h2 className="text-4xl font-bold m-0">{t("aboutTitle")}</h2>
           <p className="text-xl text-600 m-0 line-height-3">{t("about-me")}</p>
+          <p className="text-lg text-600 m-0 line-height-3">{t("aboutDirection")}</p>
         </div>
       </div>
     </section>

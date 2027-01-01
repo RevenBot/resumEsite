@@ -1,14 +1,37 @@
 {
-  "heroTitle": "Junior Full Stack Developer",
-  "heroSubtitle": "Building modern, interactive web experiences with React and Three.js",
+  "heroTitle": "Full Stack Software Developer",
+  "heroSubtitle": "Kevin De Jesus Sinchi Soto · Enterprise applications, REST APIs and deployment automation",
   "heroCtaAbout": "About Me",
   "heroCta3d": "Enter 3D World",
   "aboutTitle": "About Me",
   "contactTitle": "Get In Touch",
   "skillsTitle": "Skills",
   "projectsTitle": "Projects",
-  "about-me" : "Junior Full Stack Developer, determined to grow professionally,always eager to learn, and ready to face new challenges.",
-  "skills" : "Always ready to adapt and learn.",
+  "about-me": "I develop and maintain enterprise applications and business management systems. I take responsibility for technical implementation and work with my team to build adaptable, maintainable software.",
+  "aboutDirection": "I’m building toward a specialization in Cloud and DevOps. In personal projects, I explore coding agents and how they can help automate development tasks.",
+  "skills": "Technologies I use to build interfaces, develop backend services and automate software delivery.",
+  "skillCategories": {
+    "frontend": "Frontend",
+    "backend": "Backend",
+    "delivery": "DevOps and software delivery",
+    "databases": "Databases"
+  },
+  "experience": {
+    "title": "Work Experience",
+    "internTitle": "Web Developer Intern",
+    "labitech": {
+      "period": "July 2023 – Present",
+      "description": "Develop and maintain enterprise applications and business management systems with React, Vue.js, Blazor, Spring Boot and .NET. Integrate REST APIs and help automate builds and deployments with Docker, GitLab CI/CD and Git."
+    },
+    "dm": {
+      "period": "April – July 2023",
+      "description": "Built reusable React and TypeScript components for interactive dashboards, charts and configurable widgets."
+    },
+    "aicod": {
+      "period": "April – July 2023",
+      "description": "Developed web features with PHP, MySQL and HTML, integrated databases and provided technical support for an assistance platform."
+    }
+  },
   "contacts" : "Interested in my work? Contact me!",
   "project-memories" : "Memories is a website to share memories of animals or other categories. Built with Django, it uses SQLite for the database, Bootstrap for responsive design, and JavaScript for interactivity.",
   "project-wordlesolver" : "Worldle Solver is an app built with .NET MAUI Blazor to solve the Wordle game. The app uses logical algorithms and an intuitive interface to suggest possible solutions based on your progress.",

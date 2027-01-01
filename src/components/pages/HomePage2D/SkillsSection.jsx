@@ -2,31 +2,45 @@ import { useTranslation } from "react-i18next";
 
 const skillCategories = [
   {
-    label: "Frontend",
+    label: "frontend",
     skills: [
       { id: "html", name: "HTML" },
       { id: "css", name: "CSS" },
       { id: "javascript", name: "JavaScript" },
+      { id: "typescript", name: "TypeScript" },
       { id: "react", name: "React" },
-      { id: "blazor", name: "Blazor", fallbackIcon: "pi-code" },
+      { id: "vue", name: "Vue.js" },
+      { name: "Blazor", fallbackIcon: "pi-code" },
     ],
   },
   {
-    label: "Backend",
+    label: "backend",
     skills: [
       { id: "cs", name: "C#" },
+      { id: "java", name: "Java" },
+      { id: "spring", name: "Spring Boot" },
       { id: "python", name: "Python" },
       { id: "dotnet", name: ".NET" },
       { id: "django", name: "Django" },
       { id: "graphql", name: "GraphQL" },
-      { id: "restapi", name: "REST API", fallbackIcon: "pi-link" },
+      { name: "REST APIs", fallbackIcon: "pi-link" },
     ],
   },
   {
-    label: "Database",
+    label: "delivery",
+    skills: [
+      { id: "docker", name: "Docker" },
+      { id: "gitlab", name: "GitLab CI/CD" },
+      { id: "git", name: "Git" },
+      { id: "bash", name: "Bash" },
+    ],
+  },
+  {
+    label: "databases",
     skills: [
       { id: "mysql", name: "MySQL" },
       { id: "postgresql", name: "PostgreSQL" },
+      { name: "SQL", fallbackIcon: "pi-database" },
     ],
   },
 ];
@@ -46,11 +60,11 @@ const SkillsSection = () => {
         <div className="flex flex-column gap-4 w-full">
           {skillCategories.map((category) => (
             <div key={category.label} className="flex flex-column gap-2">
-              <h3 className="text-xl font-semibold m-0 text-500">{category.label}</h3>
+              <h3 className="text-xl font-semibold m-0 text-500">{t(`skillCategories.${category.label}`)}</h3>
               <div className="flex flex-wrap gap-2">
                 {category.skills.map((skill) => (
                   <div
-                    key={skill.id}
+                    key={skill.name}
                     className="flex align-items-center gap-2 surface-100 border-round border-1 border-300 px-3 py-2"
                   >
                     {skill.fallbackIcon ? (

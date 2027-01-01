@@ -38,7 +38,7 @@ const AboutMe = () => {
               {`ci{CTRL^R"0p`}
             </MonitorStaticPhysic>
             <MonitorStaticPhysic position={[-5, 0, -1]} scale={1.2}>
-              {`:s/Junior/Mid/ge`}
+              {`:set number`}
             </MonitorStaticPhysic>
             <PlanePhysics />
             <RigidBody type="fixed" colliders="cuboid">
@@ -83,7 +83,7 @@ const AboutMe = () => {
                 material={material}
                 font={"/Inter_Medium_Regular.json"}
               >
-                JUNIOR
+                CODE
               </Text3D>
             </RigidBody>
             <MonitorStaticPhysic position={[0, 0, -20]} scale={1.2}>

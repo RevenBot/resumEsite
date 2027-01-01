@@ -4,9 +4,9 @@ import pages from "../../../data/pages";
 const projectPages = pages.filter((page) => page.bookType === "book");
 
 const projectImages = {
-  "project-memories": "/img/projects/memories/home.png",
-  "project-wordlesolver": "/img/projects/wordle-solver/main.png",
-  "project-resume": "/img/projects/resume/frame.png",
+  "project-memories": "/img/projects/memories/home.webp",
+  "project-wordlesolver": "/img/projects/wordle-solver/main.webp",
+  "project-resume": "/img/projects/resume/frame.webp",
 };
 
 const ProjectsSection = () => {

@@ -1,6 +1,6 @@
 import { createRef, useState } from "react";
 import { Environment } from "@react-three/drei";
-import file from "../../../assets/textures/nebula.hdr";
+import file from "../../../assets/textures/nebula-compact.exr?url";
 import SceneCanvas from "../shared/SceneCanvas";
 import { Physics } from "@react-three/rapier";
 import PlanePhysics from "../../three/ShowRoom/PlanePhysics";

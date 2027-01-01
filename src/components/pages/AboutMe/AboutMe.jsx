@@ -6,7 +6,7 @@ import { Physics, RigidBody } from "@react-three/rapier";
 import MonitorStaticPhysic from "./MonitorStaticPhysic";
 import PlanePhysics from "../../three/ShowRoom/PlanePhysics";
 import Player from "../../three/ShowRoom/Player";
-import file from "../../../assets/textures/silver_and_gold_nebulae.hdr";
+import file from "../../../assets/textures/silver_and_gold_nebulae-compact.exr?url";
 import SceneCanvas from "../shared/SceneCanvas";
 import Mobile from "../shared/Mobile";
 import Helper from "../shared/Helper";

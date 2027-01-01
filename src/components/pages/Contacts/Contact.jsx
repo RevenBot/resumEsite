@@ -6,7 +6,7 @@ import Player from "../../three/ShowRoom/Player";
 import WordPhysical from "./WordPhysics";
 import MonitorStaticPhysic from "../AboutMe/MonitorStaticPhysic";
 import Mobile from "../shared/Mobile";
-import file from "../../../assets/textures/venere.hdr";
+import file from "../../../assets/textures/venere-compact.exr?url";
 import { Environment } from "@react-three/drei";
 import Helper from "../shared/Helper";
 import CosmicObjectPhysics from "../../layout/Navigation/CosmicObjectPhysics/CosmicObjectPhysics.jsx"

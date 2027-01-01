@@ -3,7 +3,7 @@ import { Physics, RigidBody } from "@react-three/rapier";
 import Player from "../../three/ShowRoom/Player";
 import SceneCanvas from "../shared/SceneCanvas";
 import PlanePhysics from "../../three/ShowRoom/PlanePhysics";
-import file from "../../../assets/textures/trantor.hdr";
+import file from "../../../assets/textures/trantor-compact.exr?url";
 import { Environment } from "@react-three/drei";
 import Mobile from "../shared/Mobile";
 import Helper from "../shared/Helper";
@@ -14,17 +14,17 @@ const WordleSolver = () => {
     {
       position: [7, 0, -2],
       rotation: [0, (11 * Math.PI) / 6, 0],
-      url: "/img/projects/wordle-solver/main.png",
+      url: "/img/projects/wordle-solver/main.webp",
     },
     {
       position: [-7, 0, -2],
       rotation: [0, -(11 * Math.PI) / 6, 0],
-      url: "/img/projects/wordle-solver/solver.png",
+      url: "/img/projects/wordle-solver/solver.webp",
     },
     {
       position: [0, 0, -8],
       rotation: [0, 0, 0],
-      url: "/img/projects/wordle-solver/results.png",
+      url: "/img/projects/wordle-solver/results.webp",
     },
   ];
 

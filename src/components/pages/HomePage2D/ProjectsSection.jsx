@@ -44,7 +44,7 @@ const ProjectsSection = () => {
                   className="flex align-items-center gap-2 no-underline text-primary hover:text-primary-300 transition-duration-200 mt-auto"
                 >
                   <i className="pi pi-github" />
-                  <span>View on GitHub</span>
+                  <span>{t("viewOnGitHub")}</span>
                 </a>
               </div>
             </div>

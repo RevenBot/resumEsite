@@ -20,5 +20,6 @@
   "2dVariantActual": "Actual",
   "2dVariantLibrary": "Library",
   "selectVersion": "Select version",
-  "select2dVariant": "Select 2D variant"
+  "select2dVariant": "Select 2D variant",
+  "viewOnGitHub": "View on GitHub"
 }

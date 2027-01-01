@@ -1,56 +1,40 @@
-import { Image, useCursor } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
-import { useRef, useState } from "react";
-import { easing } from "maath";
-import { RigidBody } from "@react-three/rapier";
+import { Image, useTexture } from "@react-three/drei";
+import { CuboidCollider, RigidBody } from "@react-three/rapier";
 
-function Figure({ url, boxGeometry, materialMain, materialBasic, ...props }) {
-  const frame = useRef();
-  const image = useRef();
-  const [hovered, hover] = useState(false);
+const maxFrameWidth = 15;
+const maxFrameHeight = 6;
+const border = 0.15;
+const depth = 1;
+const frameY = 3;
+const frameColor = "#151515";
 
-  useCursor(hovered);
-  useFrame((_, dt) => {
-    easing.damp3(
-      image.current.scale,
-      [0.98 * (hovered ? 0.95 : 1), 0.9 * (hovered ? 0.905 : 1), 1],
-      0.1,
-      dt,
-    );
-    easing.dampC(
-      frame.current.material.color,
-      hovered ? "#00f" : "#ffffff",
-      0.1,
-      dt,
-    );
-  });
+function Figure({ url, boxGeometry, ...props }) {
+  const texture = useTexture(url);
+  const { width, height } = texture.image;
+  const fit = Math.min((maxFrameWidth - 2 * border) / width, (maxFrameHeight - 2 * border) / height);
+  const imageWidth = width * fit;
+  const imageHeight = height * fit;
+  const frameWidth = imageWidth + 2 * border;
+  const frameHeight = imageHeight + 2 * border;
+
   return (
     <group {...props}>
-      <RigidBody {...props} type="fixed" colliders="cuboid">
+      <RigidBody {...props} type="fixed" colliders={false}>
+        <CuboidCollider args={[frameWidth / 2, frameHeight / 2, depth / 2]} position={[0, frameY, 0]} />
         <mesh
-          onPointerOver={(e) => (e.stopPropagation(), hover(true))}
-          onPointerOut={() => hover(false)}
-          scale={[15, 6, 1]}
-          position={[0, 3, 0]}
+          scale={[frameWidth, frameHeight, depth]}
+          position={[0, frameY, 0]}
           geometry={boxGeometry}
-          material={materialMain}
         >
-          <mesh
-            ref={frame}
-            raycast={() => null}
-            scale={[0.99, 0.93, 0.9]}
-            position={[0, 0, 0.2]}
-            geometry={boxGeometry}
-            material={materialBasic}
-          ></mesh>
-          <Image
-            ref={image}
-            raycast={() => null}
-            scale={[0.98, 0.9, 1]}
-            position={[0, 0, 0.7]}
-            url={url}
-          />
+          <meshStandardMaterial color={frameColor} metalness={0.5} roughness={0.5} envMapIntensity={2} />
         </mesh>
+        {/* Keep the preview outside the frame mesh's non-uniform scale. */}
+        <Image
+          raycast={() => null}
+          position={[0, frameY, depth / 2 + 0.01]}
+          scale={[imageWidth, imageHeight]}
+          texture={texture}
+        />
       </RigidBody>
     </group>
   );

@@ -8,7 +8,7 @@ const skillCategories = [
       { id: "css", name: "CSS" },
       { id: "javascript", name: "JavaScript" },
       { id: "react", name: "React" },
-      { id: "blazor", name: "Blazor" },
+      { id: "blazor", name: "Blazor", fallbackIcon: "pi-code" },
     ],
   },
   {
@@ -19,7 +19,7 @@ const skillCategories = [
       { id: "dotnet", name: ".NET" },
       { id: "django", name: "Django" },
       { id: "graphql", name: "GraphQL" },
-      { id: "restapi", name: "REST API" },
+      { id: "restapi", name: "REST API", fallbackIcon: "pi-link" },
     ],
   },
   {
@@ -40,7 +40,7 @@ const SkillsSection = () => {
       className="flex flex-column align-items-center justify-content-center m-3 p-5 border-round surface-card border-1 border-300"
       style={{ minHeight: "60vh" }}
     >
-      <div className="flex flex-column align-items-center gap-4 max-w-4xl w-full">
+      <div className="flex flex-column align-items-center gap-4 section-content w-full">
         <h2 className="text-4xl font-bold m-0">{t("skillsTitle")}</h2>
         <p className="text-xl text-600 m-0 text-center line-height-3">{t("skills")}</p>
         <div className="flex flex-column gap-4 w-full">
@@ -53,12 +53,16 @@ const SkillsSection = () => {
                     key={skill.id}
                     className="flex align-items-center gap-2 surface-100 border-round border-1 border-300 px-3 py-2"
                   >
-                    <img
-                      src={`https://skillicons.dev/icons?i=${skill.id}`}
-                      alt={skill.name}
-                      className="w-2rem h-2rem"
-                      style={{ objectFit: "contain" }}
-                    />
+                    {skill.fallbackIcon ? (
+                      <i className={`pi ${skill.fallbackIcon} flex align-items-center justify-content-center w-2rem h-2rem text-xl`} aria-hidden="true" />
+                    ) : (
+                      <img
+                        src={`https://skillicons.dev/icons?i=${skill.id}`}
+                        alt=""
+                        className="w-2rem h-2rem"
+                        style={{ objectFit: "contain" }}
+                      />
+                    )}
                     <span className="text-sm font-medium">{skill.name}</span>
                   </div>
                 ))}

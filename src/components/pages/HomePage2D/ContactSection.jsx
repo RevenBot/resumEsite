@@ -27,7 +27,7 @@ const ContactSection = () => {
       className="flex flex-column align-items-center justify-content-center m-3 p-5 border-round surface-card border-1 border-300"
       style={{ minHeight: "60vh" }}
     >
-      <div className="flex flex-column align-items-center gap-3 max-w-3xl w-full text-center">
+      <div className="flex flex-column align-items-center gap-3 section-content w-full text-center">
         <h2 className="text-4xl font-bold m-0">{t("contactTitle")}</h2>
         <p className="text-xl text-600 m-0">{t("contacts")}</p>
         <div className="flex flex-wrap justify-content-center gap-3 mt-3">

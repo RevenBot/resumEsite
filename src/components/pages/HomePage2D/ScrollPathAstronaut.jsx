@@ -12,11 +12,11 @@ function getReducedMotion() {
 }
 
 export function ScrollPathAstronaut() {
-  const { progress } = useRootScrollProgress();
+  const wrapperRef = useRef(null);
+  const { progress } = useRootScrollProgress(wrapperRef);
   const { tier } = useDevicePerformance();
   const pathRef = useRef(null);
   const imgRef = useRef(null);
-  const wrapperRef = useRef(null);
   const [reducedMotion, setReducedMotion] = useState(() => getReducedMotion());
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
 
@@ -59,27 +59,20 @@ export function ScrollPathAstronaut() {
     const scaleX = width / PATH_WIDTH;
     const scaleY = height / PATH_HEIGHT;
 
-    let angle = 0;
+    const isStatic = reducedMotion || tier === 'minimal';
+    const total = path.getTotalLength();
+    const distance = total * (isStatic ? 0.5 : progress);
+    const point = path.getPointAtLength(distance);
+    img.style.left = `${point.x * scaleX - ASTRONAUT_SIZE / 2}px`;
+    img.style.top = `${point.y * scaleY - ASTRONAUT_SIZE / 2}px`;
 
-    if (reducedMotion || tier === 'minimal') {
-      const total = path.getTotalLength();
-      const p = path.getPointAtLength(total / 2);
-      // Pin to path midpoint, centered at 48x48
-      const left = p.x * scaleX - ASTRONAUT_SIZE / 2;
-      const top = p.y * scaleY - ASTRONAUT_SIZE / 2;
-      img.style.left = `${left}px`;
-      img.style.top = `${top}px`;
+    if (isStatic) {
       img.style.transform = 'none';
     } else {
-      const total = path.getTotalLength();
-      const len = total * progress;
-      const p1 = path.getPointAtLength(len);
-      const p2 = path.getPointAtLength(Math.min(len + 1, total));
-      angle = (Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180) / Math.PI;
-      const left = p1.x * scaleX - ASTRONAUT_SIZE / 2;
-      const top = p1.y * scaleY - ASTRONAUT_SIZE / 2;
-      img.style.left = `${left}px`;
-      img.style.top = `${top}px`;
+      // Sample on both sides so the endpoints still have a tangent.
+      const before = path.getPointAtLength(Math.max(0, distance - 1));
+      const after = path.getPointAtLength(Math.min(total, distance + 1));
+      const angle = Math.atan2((after.y - before.y) * scaleY, (after.x - before.x) * scaleX) * 180 / Math.PI;
       img.style.transform = `rotate(${angle}deg)`;
     }
   }, [progress, reducedMotion, tier, containerSize]);

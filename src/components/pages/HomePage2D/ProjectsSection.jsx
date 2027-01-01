@@ -18,7 +18,7 @@ const ProjectsSection = () => {
       className="flex flex-column align-items-center justify-content-center m-3 p-5 border-round surface-card border-1 border-300"
       style={{ minHeight: "60vh" }}
     >
-      <div className="flex flex-column align-items-center gap-4 max-w-4xl w-full">
+      <div className="flex flex-column align-items-center gap-4 section-content w-full">
         <h2 className="text-4xl font-bold m-0">{t("projectsTitle")}</h2>
         <div className="flex flex-column gap-4 w-full">
           {projectPages.map((project) => (

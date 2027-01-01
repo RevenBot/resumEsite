@@ -1,10 +1,5 @@
 /* HomePage2D.css — scoped styles for the 2D homepage */
 
-/* 2D page root container */
-.homepage-2d {
-  scroll-behavior: smooth;
-}
-
 .homepage-2d--library {
   isolation: isolate;
 }
@@ -12,7 +7,13 @@
 html:has(#root > .homepage-2d),
 body:has(#root > .homepage-2d),
 #root:has(> .homepage-2d) {
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #root:has(> .homepage-2d) {
+    scroll-behavior: smooth;
+  }
 }
 
 #root:has(> .homepage-2d:not(.homepage-2d--library)) {
@@ -29,7 +30,15 @@ body:has(#root > .homepage-2d),
   background-color: transparent !important;
 }
 
-.homepage-2d > #hero > .max-w-3xl {
+.homepage-2d :is(.hero-panel, #contact > .section-content) {
+  max-width: 48rem;
+}
+
+.homepage-2d .section-content {
+  max-width: 56rem;
+}
+
+.homepage-2d > #hero > .hero-panel {
   position: relative;
   z-index: 2;
 }
@@ -41,7 +50,7 @@ body:has(#root > .homepage-2d),
   text-decoration: none;
 }
 
-.site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero > .max-w-3xl {
+.site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero > .hero-panel {
   padding: 1rem;
 }
 
@@ -79,7 +88,7 @@ body:has(#root > .homepage-2d),
     margin-bottom: 1rem !important;
   }
 
-  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero > .max-w-3xl {
+  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero > .hero-panel {
     padding: 0.5rem;
   }
 
@@ -97,7 +106,7 @@ body:has(#root > .homepage-2d),
   }
 }
 
-.homepage-2d--library > #hero > .max-w-3xl {
+.homepage-2d--library > #hero > .hero-panel {
   box-sizing: border-box;
   width: 100%;
   padding: clamp(1rem, 3vw, 2rem);

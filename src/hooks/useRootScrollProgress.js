@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export function useRootScrollProgress() {
+export function useRootScrollProgress(contentRef) {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -8,35 +8,26 @@ export function useRootScrollProgress() {
     if (!root) return;
 
     let rafId = null;
-    const handleScroll = () => {
-      if (rafId) return;
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
       rafId = requestAnimationFrame(() => {
         const max = root.scrollHeight - root.clientHeight;
-        setProgress(max > 0 ? root.scrollTop / max : 0);
+        setProgress(max > 0 ? Math.min(1, Math.max(0, root.scrollTop / max)) : 0);
         rafId = null;
       });
     };
 
-    let resizeRafId = null;
-    const handleResize = () => {
-      if (resizeRafId) return;
-      resizeRafId = requestAnimationFrame(() => {
-        const max = root.scrollHeight - root.clientHeight;
-        setProgress(max > 0 ? root.scrollTop / max : 0);
-        resizeRafId = null;
-      });
-    };
-
-    root.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', handleResize, { passive: true });
-    handleScroll();
+    const observer = new ResizeObserver(scheduleUpdate);
+    observer.observe(root);
+    if (contentRef?.current) observer.observe(contentRef.current);
+    root.addEventListener('scroll', scheduleUpdate, { passive: true });
+    scheduleUpdate();
     return () => {
-      root.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', handleResize);
-      if (rafId) cancelAnimationFrame(rafId);
-      if (resizeRafId) cancelAnimationFrame(resizeRafId);
+      observer.disconnect();
+      root.removeEventListener('scroll', scheduleUpdate);
+      if (rafId !== null) cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [contentRef]);
 
   return { progress };
 }

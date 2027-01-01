@@ -3,7 +3,7 @@
  *
  * Playwright QA script for the 2D astronaut scroll-path feature.
  * Verifies:
- * 1. Astronaut transform changes with scroll (normal mode).
+ * 1. Astronaut follows scroll and content resize, with a tangent at the endpoint.
  * 2. Astronaut transform stays constant with prefers-reduced-motion.
  * 3. Astronaut transform stays constant on minimal-tier device (low cores/memory, no WebGL).
  *
@@ -15,7 +15,7 @@
  * midpoint). Test 1 therefore injects a full WebGL override to simulate a real GPU.
  */
 
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 
 const BASE_URL = process.env.PREVIEW_URL || "http://localhost:5173";
 const ASTRONAUT_SELECTOR = 'img[src="/img/homepage/astronaut.svg"]';
@@ -140,8 +140,41 @@ async function testNormalScroll(browser) {
       throw new Error("Astronaut image element not found on /2d page");
     }
 
+    await page.locator("#root").evaluate(root => {
+      root.style.overflowAnchor = "none";
+      root.scrollTo({ top: (root.scrollHeight - root.clientHeight) / 2, behavior: "instant" });
+    });
+    await expect.poll(async () => (await getAstronautTransform(page)).top).not.toBe(transformTop.top);
+
+    const root = page.locator("#root");
+    const midScroll = await root.evaluate(element => element.scrollTop);
+    await page.locator("#contact").evaluate(section => {
+      section.style.minHeight = `${section.offsetHeight + 600}px`;
+    });
+    await expect.poll(() => page.locator(ASTRONAUT_SELECTOR).evaluate(img => {
+      const root = document.getElementById("root");
+      const path = img.parentElement.querySelector("path");
+      const progress = root.scrollTop / (root.scrollHeight - root.clientHeight);
+      if (progress >= 0.45) return null;
+      const point = path.getPointAtLength(path.getTotalLength() * progress);
+      const height = img.parentElement.clientHeight;
+      return Math.abs(parseFloat(img.style.top) + img.offsetHeight / 2 - point.y * height / 3300);
+    })).toBeLessThan(1);
+    expect(await root.evaluate(element => element.scrollTop)).toBe(midScroll);
+
     await scrollToBottom(page);
     const transformBottom = await getAstronautTransform(page);
+    const endpointAngle = await page.locator(ASTRONAUT_SELECTOR).evaluate(img => {
+      const wrapper = img.parentElement;
+      const path = wrapper.querySelector("path");
+      const length = path.getTotalLength();
+      const start = path.getPointAtLength(length - 1);
+      const end = path.getPointAtLength(length);
+      return Math.atan2((end.y - start.y) * wrapper.clientHeight / 3300,
+        (end.x - start.x) * wrapper.clientWidth / 400) * 180 / Math.PI;
+    });
+    expect(Math.abs(endpointAngle)).toBeGreaterThan(1);
+    expect(Number(transformBottom.transform.match(/rotate\(([-.\d]+)deg\)/)?.[1])).toBeCloseTo(endpointAngle, 1);
 
     if (transformEq(transformTop, transformBottom)) {
       throw new Error(

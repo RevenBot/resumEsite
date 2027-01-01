@@ -7,7 +7,7 @@ import MonitorStaticPhysic from "./MonitorStaticPhysic";
 import PlanePhysics from "../../three/ShowRoom/PlanePhysics";
 import Player from "../../three/ShowRoom/Player";
 import file from "../../../assets/textures/silver_and_gold_nebulae.hdr";
-import { Canvas } from "@react-three/fiber";
+import SceneCanvas from "../shared/SceneCanvas";
 import Mobile from "../shared/Mobile";
 import Helper from "../shared/Helper";
 import CosmicObjectPhysics from "../../layout/Navigation/CosmicObjectPhysics/CosmicObjectPhysics.jsx"
@@ -30,9 +30,7 @@ const AboutMe = () => {
   return (
     <>
       <Mobile />
-      <Canvas onPointerDown={(e) => {
-        if (e.pointerType === "mouse") e.target.requestPointerLock?.();
-      }}>
+      <SceneCanvas>
         <Suspense fallback={null}>
           <ambientLight color={"#fff"} intensity="1" />
           <Physics>
@@ -118,7 +116,7 @@ const AboutMe = () => {
           <Preload all />
           <Helper />
         </Suspense>
-      </Canvas>
+      </SceneCanvas>
     </>
   );
 };

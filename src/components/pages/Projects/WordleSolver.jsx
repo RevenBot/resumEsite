@@ -1,7 +1,7 @@
 import Figures from "../../three/ShowRoom/Figures";
 import { Physics, RigidBody } from "@react-three/rapier";
 import Player from "../../three/ShowRoom/Player";
-import { Canvas } from "@react-three/fiber";
+import SceneCanvas from "../shared/SceneCanvas";
 import PlanePhysics from "../../three/ShowRoom/PlanePhysics";
 import file from "../../../assets/textures/trantor.hdr";
 import { Environment } from "@react-three/drei";
@@ -31,9 +31,7 @@ const WordleSolver = () => {
   return (
     <>
       <Mobile />
-      <Canvas onPointerDown={(e) => {
-        if (e.pointerType === "mouse") e.target.requestPointerLock?.();
-      }}>
+      <SceneCanvas>
         <ambientLight color={"#fff"} intensity="1" />
         <Physics>
           <RigidBody type="fixed" colliders="trimesh">
@@ -62,7 +60,7 @@ const WordleSolver = () => {
         </Physics>
         <Environment files={file} background />
         <Helper/>
-      </Canvas>
+      </SceneCanvas>
     </>
   );
 };

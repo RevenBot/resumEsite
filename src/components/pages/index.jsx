@@ -1,12 +1,5 @@
 import { lazy } from "react";
 
-const AboutMe = lazy(() => import("./AboutMe/AboutMe"));
-const Contact = lazy(() => import("./Contacts/Contact"));
-const Memories = lazy(() => import("./Projects/Memories"));
-const Resume = lazy(() => import("./Projects/Resume"));
-const WordleSolver = lazy(() => import("./Projects/WordleSolver"));
-const Skills = lazy(() => import("./Skills/Skills"));
-
 const frames = [
   {
     id: 1,
@@ -15,7 +8,7 @@ const frames = [
     bookType: "magicbook",
     region: "topLeft",
     description: "about-me",
-    component: AboutMe,
+    component: lazy(() => import("./AboutMe/AboutMe")),
   },
   {
     id: 2,
@@ -24,7 +17,7 @@ const frames = [
     bookType: "oldbook1",
     region: "topLeft",
     description: "skills",
-    component: Skills,
+    component: lazy(() => import("./Skills/Skills")),
   },
   {
     id: 3,
@@ -33,7 +26,7 @@ const frames = [
     bookType: "oldbook1",
     region: "topLeft",
     description: "contacts",
-    component: Contact,
+    component: lazy(() => import("./Contacts/Contact")),
   },
   {
     id: 4,
@@ -42,7 +35,7 @@ const frames = [
     bookType: "book",
     region: "topRight",
     description: "project-memories",
-    component: Memories,
+    component: lazy(() => import("./Projects/Memories")),
   },
   {
     id: 5,
@@ -51,7 +44,7 @@ const frames = [
     bookType: "book",
     region: "topRight",
     description: "project-wordlesolver",
-    component: WordleSolver,
+    component: lazy(() => import("./Projects/WordleSolver")),
   },
   {
     id: 6,
@@ -60,7 +53,7 @@ const frames = [
     bookType: "book",
     region: "topRight",
     description: "project-resume",
-    component: Resume,
+    component: lazy(() => import("./Projects/Resume")),
   },
 ];
 

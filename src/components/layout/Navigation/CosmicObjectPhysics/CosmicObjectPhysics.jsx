@@ -1,9 +1,11 @@
-import { RigidBody } from "@react-three/rapier";
+import { BallCollider, RigidBody } from "@react-three/rapier";
 import { Text, Billboard } from "@react-three/drei";
 import { useLocation } from "wouter";
 import WormholeSphere from "../WormholeSphere/WormholeSphere.jsx";
 import Glow from "../Glow/Glow.jsx"
 import { Sparkles } from "@react-three/drei";
+
+const radius = 20;
 
 export default function CosmicObjectPhysics({
   position = [0, 0, 0],
@@ -27,13 +29,14 @@ export default function CosmicObjectPhysics({
     <Billboard position={position} scale={scale}>
       <RigidBody
         type="fixed"
-        colliders="ball"
+        colliders={false}
         gravityScale={0}
         onCollisionEnter={onCollisionEnter}
       >
+        <BallCollider args={[radius]} />
         <WormholeSphere
-          radius={20}
-          detail={64}
+          radius={radius}
+          detail={24}
           uTimeScaleVert={0.4}
           uNoiseScaleVert={1}
           uDisplacementScale={0.5}

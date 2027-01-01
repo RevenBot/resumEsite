@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Canvas } from "@react-three/fiber";
+import SceneCanvas from "../shared/SceneCanvas";
 import { Physics } from "@react-three/rapier";
 import PlanePhysics from "../../three/ShowRoom/PlanePhysics";
 import Player from "../../three/ShowRoom/Player";
@@ -36,9 +36,7 @@ function Contact() {
   return (
     <>
       <Mobile />
-      <Canvas onPointerDown={(e) => {
-        if (e.pointerType === "mouse") e.target.requestPointerLock?.();
-      }}>
+      <SceneCanvas>
         <ambientLight color={"#fff"} intensity="1" />
         <Physics>
           <PlanePhysics />
@@ -73,7 +71,7 @@ function Contact() {
         </Physics>
         <Environment files={file} background />
         <Helper />
-      </Canvas>
+      </SceneCanvas>
     </>
   );
 }

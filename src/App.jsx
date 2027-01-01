@@ -3,7 +3,7 @@ import Overlay from "./components/layout/Overlay/Overlay";
 import HomePage2D from "./components/pages/HomePage2D";
 import { get2dVariant } from "./components/pages/HomePage2D/variantUtils";
 import pages from "./components/pages/index";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, StrictMode, Suspense, useEffect } from "react";
 import { useDevicePerformance } from "./hooks/useDevicePerformance";
 
 const Background = lazy(() => import("./components/pages/OldBackground/Background"));
@@ -41,7 +41,12 @@ export const App = () => {
       <Suspense fallback={null}>
         <Switch>
           <Route path="/" component={HomePageRoute} />
-          <Route path="/2d" component={HomePage2D} />
+          {/* Keep Strict Mode effect replay away from Fiber's WebGL canvas teardown. */}
+          <Route path="/2d">
+            <StrictMode>
+              <HomePage2D />
+            </StrictMode>
+          </Route>
 
           {pages.map((item) => (
             <Route

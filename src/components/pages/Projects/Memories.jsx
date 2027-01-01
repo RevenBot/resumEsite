@@ -36,9 +36,11 @@ const Memories = () => {
   return (
     <>
       <Mobile />
-      <Canvas onPointerDown={(e) => e.target.requestPointerLock()}>
+      <Canvas onPointerDown={(e) => {
+        if (e.pointerType === "mouse") e.target.requestPointerLock?.();
+      }}>
         <ambientLight color={"#fff"} intensity="1" />
-        <Physics timeStep="vary">
+        <Physics>
           <PlanePhysics />
           <Figures images={images} />
           <Player />

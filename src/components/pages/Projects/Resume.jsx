@@ -1,5 +1,5 @@
 import Figures from "../../three/ShowRoom/Figures";
-import { Physics, RigidBody } from "@react-three/rapier";
+import { Physics } from "@react-three/rapier";
 import Player from "../../three/ShowRoom/Player";
 import { Canvas } from "@react-three/fiber";
 import PlanePhysics from "../../three/ShowRoom/PlanePhysics";
@@ -30,12 +30,12 @@ const Resume = () => {
   return (
     <>
       <Mobile />
-      <Canvas onPointerDown={(e) => e.target.requestPointerLock()}>
+      <Canvas onPointerDown={(e) => {
+        if (e.pointerType === "mouse") e.target.requestPointerLock?.();
+      }}>
         <ambientLight color={"#fff"} intensity="1" />
-        <Physics timeStep="vary">
-          <RigidBody type="fixed" colliders="trimesh">
-            <PlanePhysics />
-          </RigidBody>
+        <Physics>
+          <PlanePhysics />
           <Figures images={images} />
           <Player />
           <CosmicObjectPhysics

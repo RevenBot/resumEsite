@@ -49,7 +49,9 @@ A Vite 8 + React 19 portfolio SPA using Three.js, React Three Fiber, PrimeReact,
 
 ## 3D destinations
 
-All six destinations use `src/components/three/ShowRoom/Player.jsx`: the shared Ecctrl player is rendered as `/spaceship.glb`. This is a ground-based controller that can run and jump, not a free-flight vehicle. Use WASD or the arrow keys to move, Shift to run, and Space to jump. Click the canvas to capture the mouse for camera control and press Esc to release it. `src/components/pages/shared/Mobile.jsx` mounts an on-screen joystick below 1024 px; the shared player currently supplies keyboard movement and does not wire that joystick into its input.
+All six destinations use `src/components/three/ShowRoom/Player.jsx`: the shared Ecctrl player is rendered as `/spaceship.glb`. This is a ground-based controller that can run and jump, not a free-flight vehicle. Use WASD or the arrow keys to move, Shift to run, and Space to jump. Click the canvas to capture the mouse for camera control and press Esc to release it. On devices with a coarse pointer, `src/components/pages/shared/Mobile.jsx` mounts Ecctrl's joystick and Jump button. The shared player reads their input stores alongside the keyboard. Touch-drag rotates the camera without pointer lock; the terminal starts collapsed on phone scenes to leave the canvas clear.
+
+Keep Rapier's default fixed timestep in these scenes: variable steps let the player tunnel through the floor when rendering was slow.
 
 `src/components/layout/Navigation/CosmicObjectPhysics/CosmicObjectPhysics.jsx` handles collision-triggered navigation through the labeled portals. Each destination has a Home portal (to `/`, subject to device routing); the table lists the other in-scene portals.
 

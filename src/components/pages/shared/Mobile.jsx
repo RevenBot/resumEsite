@@ -1,28 +1,41 @@
-import { Joystick } from "ecctrl/input";
+import { Joystick, VirtualButton } from "ecctrl/input";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+const touchQuery = "(any-pointer: coarse)";
+// Leave space for the site footer, even on short landscape viewports.
+const bottom = "calc(4.5rem + env(safe-area-inset-bottom))";
+const joystickWrapperStyle = {
+  bottom,
+  left: "calc(0.75rem + env(safe-area-inset-left))",
+  width: 140,
+  height: 140,
+};
+const buttonWrapperStyle = {
+  bottom,
+  right: "calc(0.75rem + env(safe-area-inset-right))",
+};
+const buttonCapStyle = { color: "#151515" };
 
 const Mobile = () => {
-  const [isMobile, setIsMobile] = useState(
-    typeof window !== "undefined" && window.innerWidth < 1024,
-  );
+  const { t } = useTranslation("pages");
+  const [hasTouch, setHasTouch] = useState(() => window.matchMedia(touchQuery).matches);
 
   useEffect(() => {
-    function handleResize() {
-      setIsMobile(window.innerWidth < 1024);
-    }
+    const query = window.matchMedia(touchQuery);
+    const update = () => setHasTouch(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
-    if (typeof window !== "undefined") {
-      handleResize();
-    }
-    window.addEventListener("resize", handleResize);
-    return () => {
-      // remove event listener when the component is unmounted to not cause any memory leaks
-      // otherwise the event listener will continue to be active
-      window.removeEventListener("resize", handleResize);
-    };
-  });
-  if (isMobile) return <Joystick />;
-  else null;
+  if (!hasTouch) return null;
+
+  return (
+    <>
+      <Joystick joystickWrapperStyle={joystickWrapperStyle} joystickMaxRadius={35} />
+      <VirtualButton id="jump" label={t("sceneJump")} buttonWrapperStyle={buttonWrapperStyle} buttonCapStyle={buttonCapStyle} />
+    </>
+  );
 };
 
 export default Mobile;

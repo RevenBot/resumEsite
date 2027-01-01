@@ -10,13 +10,15 @@ import Help from "./HelpCommand";
 import ModeHelp from "./ModeHelp";
 import InitCommand from "./InitCommand";
 import GoToHelp from "./GoToHelp";
-import { useLocation } from "wouter";
+import { useLocation, useRoute } from "wouter";
 import TutoCommand from "./TutoCommand";
 import { Accordion, AccordionTab } from "primereact/accordion";
 
 function Terminal() {
   const [hasFocus, setHasFocus] = useState(false);
   const hasTouchKeyboard = window.matchMedia("(pointer: coarse)").matches;
+  const [isScene] = useRoute("/page/:id");
+  const startCollapsed = isScene && hasTouchKeyboard;
   const { setBufferedContent, setTemporaryContent } =
     React.useContext(TerminalContext);
 
@@ -121,7 +123,7 @@ function Terminal() {
 
   return (
     <div className="site-terminal w-full md:w-6 pointer-events-auto">
-      <Accordion activeIndex={0}>
+      <Accordion key={String(startCollapsed)} activeIndex={startCollapsed ? null : 0}>
         <AccordionTab
           header="Terminal"
           pt={{

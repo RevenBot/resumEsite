@@ -2,6 +2,7 @@ import { Gltf, KeyboardControls, SpotLight, useKeyboardControls } from "@react-t
 import { useFrame, useThree } from "@react-three/fiber";
 import { Ecctrl } from "ecctrl";
 import { EcctrlCameraControls } from "ecctrl/camera";
+import { useButtonStore, useJoystickStore } from "ecctrl/input";
 import { Suspense, useEffect, useRef } from "react";
 import * as THREE from "three";
 
@@ -46,40 +47,13 @@ const Player = () => {
 
     if (ecctrl.current) {
       const keys = getKeys();
-      const movement = {
-        forward: false,
-        backward: false,
-        leftward: false,
-        rightward: false,
-        run: false,
-        jump: false,
-        joystick: { x: 0, y: 0 },
-      };
-
-      Object.entries(keys).forEach(([key, value]) => {
-        switch (key) {
-          case "forward":
-            movement.forward = value;
-            break;
-          case "backward":
-            movement.backward = value;
-            break;
-          case "leftward":
-            movement.leftward = value;
-            break;
-          case "rightward":
-            movement.rightward = value;
-            break;
-          case "run":
-            movement.run = value;
-            break;
-          case "jump":
-            movement.jump = value;
-            break;
-        }
+      const stick = useJoystickStore.getState().joysticks.default;
+      const touchJump = useButtonStore.getState().buttons.jump;
+      ecctrl.current.setMovement({
+        ...keys,
+        joystick: stick?.active ? stick : { x: 0, y: 0 },
+        jump: keys.jump || Boolean(touchJump),
       });
-
-      ecctrl.current.setMovement(movement);
     }
 
     if (ecctrl.current && cameraControls.current) {

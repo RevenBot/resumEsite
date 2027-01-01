@@ -30,10 +30,12 @@ const AboutMe = () => {
   return (
     <>
       <Mobile />
-      <Canvas onPointerDown={(e) => e.target.requestPointerLock()}>
+      <Canvas onPointerDown={(e) => {
+        if (e.pointerType === "mouse") e.target.requestPointerLock?.();
+      }}>
         <Suspense fallback={null}>
           <ambientLight color={"#fff"} intensity="1" />
-          <Physics timeStep="vary">
+          <Physics>
             <MonitorStaticPhysic position={[-2, 0, 0]} scale={1.2}>
               {`ci{CTRL^R"0p`}
             </MonitorStaticPhysic>

@@ -48,7 +48,7 @@ Open the local URL printed by Vite. WebGL is required for the 3D views.
 
 **In the library:** Drag to look around. The shelves hold portfolio topics on the left and projects on the right. Click a book to move the camera to the projector screen and read its preview. Choose **Back** to return to the shelves or **3D Version** to enter that book’s scene. Some previews also offer an external link.
 
-**Inside a scene:** You control the spaceship-shaped avatar. Use **WASD** or the **arrow keys** to move, **Shift** to run, and **Space** to jump. Click the scene to look around with the mouse; press **Esc** to release it. Move into a labeled portal to navigate to its destination. The toolbar also lets you switch between 2D and 3D, change language, and toggle the theme.
+**Inside a scene:** You control the spaceship-shaped avatar. Use **WASD** or the **arrow keys** to move, **Shift** to run, and **Space** to jump. Click the scene to look around with the mouse; press **Esc** to release it. On a phone, use the lower-left joystick to move, the **Jump** button on the lower right, and drag the scene to look around in either orientation. Move into a labeled portal to navigate to its destination. The toolbar also lets you switch between 2D and 3D, change language, and toggle the theme.
 
 ## 3D scene map
 

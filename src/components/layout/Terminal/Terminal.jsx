@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ReactTerminal,
   TerminalContext,
@@ -15,6 +15,8 @@ import TutoCommand from "./TutoCommand";
 import { Accordion, AccordionTab } from "primereact/accordion";
 
 function Terminal() {
+  const [hasFocus, setHasFocus] = useState(false);
+  const hasTouchKeyboard = window.matchMedia("(pointer: coarse)").matches;
   const { setBufferedContent, setTemporaryContent } =
     React.useContext(TerminalContext);
 
@@ -118,11 +120,31 @@ function Terminal() {
   );
 
   return (
-    <div className="site-terminal absolute xl:top-0 xl:left-0 lg:top-0 lg:left-0 md:top-0 sm:top-0 top-0 sm:text-xs xl:w-6 lg:w-6 sm:w-12 w-12 z-1 h-15rem max-h-full">
+    <div className="site-terminal w-full md:w-6 pointer-events-auto">
       <Accordion activeIndex={0}>
-        <AccordionTab header="Terminal" contentStyle={{ padding: 0 }}>
-          <div className="z-1 h-15rem max-h-full">
+        <AccordionTab
+          header="Terminal"
+          pt={{
+            headerAction: { className: "p-3", style: { background: "var(--highlight-bg)" } },
+            content: { className: "p-0" },
+          }}
+        >
+          <div
+            className="site-terminal-body h-10rem md:h-15rem"
+            tabIndex={hasTouchKeyboard ? undefined : -1}
+            onMouseDown={(event) => {
+              if (!hasTouchKeyboard) event.currentTarget.focus();
+            }}
+            onFocus={() => setHasFocus(true)}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setHasFocus(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Tab") event.stopPropagation();
+            }}
+          >
             <ReactTerminal
+              enableInput={hasTouchKeyboard || hasFocus}
               showControlBar={false}
               showControlButtons={false}
               themes={{

@@ -21,6 +21,7 @@ body,
 
 #root {
   overflow: auto;
+  scrollbar-gutter: stable;
 }
 
 body {

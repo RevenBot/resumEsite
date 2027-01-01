@@ -17,9 +17,8 @@
   "toggle3d": "Entrar al Mundo 3D",
   "version3d": "3D",
   "version2d": "2D",
-  "2dVariantActual": "Real",
-  "2dVariantLibrary": "Biblioteca",
   "selectVersion": "Seleccionar versión",
-  "select2dVariant": "Seleccionar variante 2D",
-  "viewOnGitHub": "Ver en GitHub"
+  "viewOnGitHub": "Ver en GitHub",
+  "selectLanguage": "Seleccionar idioma",
+  "toggleTheme": "Cambiar tema de color"
 }

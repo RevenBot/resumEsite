@@ -4,7 +4,7 @@ import Background from "./components/pages/OldBackground/Background";
 import Test from "./components/pages/Test/Test";
 import HomePage from "./components/pages/HomePage";
 import HomePage2D from "./components/pages/HomePage2D";
-import ModeToggle from "./components/layout/ModeToggle/ModeToggle";
+import { get2dVariant } from "./components/pages/HomePage2D/variantUtils";
 import pages from "./components/pages/index";
 import { useMemo, useEffect } from "react";
 import { useDevicePerformance } from "./hooks/useDevicePerformance";
@@ -16,11 +16,8 @@ const HomePageRoute = () => {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if ((tier === "minimal" || tier === "low") && params.get("force") !== "3d") {
-      const variant = params.get("variant");
-      const target = variant === "actual" || variant === "library"
-        ? `/2d?variant=${variant}`
-        : "/2d";
-      setLocation(target);
+      const variant = get2dVariant(params);
+      setLocation(variant ? `/2d?variant=${variant}` : "/2d");
     }
   }, [tier, setLocation]);
 
@@ -46,7 +43,6 @@ export const App = () => {
   return (
     <>
       <Overlay />
-      <ModeToggle />
       <Switch>
         <Route path="/">
           <HomePageRoute />

@@ -5,7 +5,10 @@ const Hero = () => {
   const { t } = useTranslation("pages");
 
   const scrollToAbout = () => {
-    document.getElementById("about")?.scrollIntoView({ behavior: "smooth" });
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("about")?.scrollIntoView({
+      behavior: reducedMotion ? "instant" : "smooth",
+    });
   };
 
   return (
@@ -20,20 +23,20 @@ const Hero = () => {
         <p className="text-xl md:text-2xl mb-6 text-color-secondary">
           {t("heroSubtitle")}
         </p>
-        <div className="flex flex-column md:flex-row gap-3 justify-content-center">
+        <div className="hero-actions flex flex-column md:flex-row gap-3 justify-content-center">
           <button
             type="button"
             className="p-button p-component p-button-lg p-button-outlined"
             onClick={scrollToAbout}
           >
-            <i className="pi pi-arrow-down mr-2"></i>
+            <i className="pi pi-arrow-down mr-2" aria-hidden="true" />
             {t("heroCtaAbout")}
           </button>
           <Link
             href="/?force=3d"
             className="p-button p-component p-button-lg p-button-raised"
           >
-            <i className="pi pi-compass mr-2"></i>
+            <i className="pi pi-compass mr-2" aria-hidden="true" />
             {t("heroCta3d")}
           </Link>
         </div>

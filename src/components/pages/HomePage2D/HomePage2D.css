@@ -9,44 +9,59 @@
   isolation: isolate;
 }
 
-html:has(#root > .homepage-2d--library),
-body:has(#root > .homepage-2d--library),
-#root:has(> .homepage-2d--library) {
+html:has(#root > .homepage-2d),
+body:has(#root > .homepage-2d),
+#root:has(> .homepage-2d) {
   touch-action: pan-y;
 }
 
-#root:has(> .homepage-2d--library) > .site-theme-switcher {
-  min-height: calc(7rem + env(safe-area-inset-top)) !important;
+#root:has(> .homepage-2d:not(.homepage-2d--library)) {
+  background: var(--surface-ground);
 }
 
-.homepage-2d--library > #hero.surface-ground {
-  background-color: transparent !important;
+.homepage-2d > #hero {
   align-items: flex-start !important;
   padding-top: 0 !important;
   padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)) !important;
 }
 
-#root:has(> .site-terminal .p-accordion-header-link[aria-expanded="true"]) .homepage-2d--library > #hero > .max-w-3xl {
+.homepage-2d--library > #hero.surface-ground {
+  background-color: transparent !important;
+}
+
+.homepage-2d > #hero > .max-w-3xl {
+  position: relative;
+  z-index: 2;
+}
+
+.homepage-2d > #hero .p-button {
+  justify-content: center;
+  min-height: 2.75rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero > .max-w-3xl {
   padding: 1rem;
 }
 
-#root:has(> .site-terminal .p-accordion-header-link[aria-expanded="true"]) .homepage-2d--library > #hero h1 {
+.site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero h1 {
   font-size: clamp(2rem, 4vw, 2.5rem) !important;
   line-height: 1.1 !important;
   margin-top: 0 !important;
   margin-bottom: 0.5rem !important;
 }
 
-#root:has(> .site-terminal .p-accordion-header-link[aria-expanded="true"]) .homepage-2d--library > #hero p {
+.site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero p {
   font-size: 1rem !important;
   margin-bottom: 1rem !important;
 }
 
-#root:has(> .site-terminal .p-accordion-header-link[aria-expanded="true"]) .homepage-2d--library > #hero .flex {
+.site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero .hero-actions {
   flex-direction: row !important;
 }
 
-#root:has(> .site-terminal .p-accordion-header-link[aria-expanded="true"]) .homepage-2d--library > #hero .p-button {
+.site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero .p-button {
   flex: 1;
   max-width: 14rem;
   font-size: 0.8rem;
@@ -54,30 +69,30 @@ body:has(#root > .homepage-2d--library),
 }
 
 @media (max-width: 768px) {
-  #root:has(> .site-terminal .p-accordion-header-link[aria-expanded="false"]) .homepage-2d--library > #hero h1 {
+  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="false"]) ~ .homepage-2d > #hero h1 {
     margin-top: 0;
   }
 }
 
 @media (max-width: 480px) {
-  #root:has(> .site-terminal .p-accordion-header-link[aria-expanded="false"]) .homepage-2d--library > #hero p {
+  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="false"]) ~ .homepage-2d > #hero p {
     margin-bottom: 1rem !important;
   }
 
-  #root:has(> .site-terminal .p-accordion-header-link[aria-expanded="true"]) .homepage-2d--library > #hero > .max-w-3xl {
+  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero > .max-w-3xl {
     padding: 0.5rem;
   }
 
-  #root:has(> .site-terminal .p-accordion-header-link[aria-expanded="true"]) .homepage-2d--library > #hero h1,
-  #root:has(> .site-terminal .p-accordion-header-link[aria-expanded="true"]) .homepage-2d--library > #hero p {
+  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero h1,
+  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero p {
     margin-bottom: 0 !important;
   }
 
-  #root:has(> .site-terminal .p-accordion-header-link[aria-expanded="true"]) .homepage-2d--library > #hero p {
+  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero p {
     margin-top: 0;
   }
 
-  #root:has(> .site-terminal .p-accordion-header-link[aria-expanded="true"]) .homepage-2d--library > #hero .flex {
+  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero .hero-actions {
     gap: 0.25rem !important;
   }
 }

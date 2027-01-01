@@ -24,7 +24,7 @@ async function capture(page, name, width) {
 async function geometry(page, label) {
   const result = await page.evaluate(() => {
     const selectors = {
-      terminal: ".site-terminal", theme: ".site-theme-switcher", selector: ".mode-toggle",
+      terminal: ".site-terminal", language: ".site-language-selector", theme: ".site-theme-button", selector: ".mode-toggle",
       panel: "#hero > .max-w-3xl", heading: "#hero h1", subtitle: "#hero p", about: "#hero button", world: "#hero a", footer: "#root > .absolute.bottom-0",
     };
     const boxes = Object.fromEntries(Object.entries(selectors).map(([name, selector]) => {
@@ -34,7 +34,7 @@ async function geometry(page, label) {
       return [name, { left: r.left, right: r.right, top: r.top, bottom: r.bottom }];
     }));
     const overlap = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
-    const pairs = [["terminal", "theme"], ["terminal", "heading"], ["terminal", "subtitle"], ["terminal", "about"], ["terminal", "world"], ["selector", "theme"], ["selector", "terminal"], ["selector", "footer"], ["footer", "panel"], ["footer", "heading"], ["footer", "subtitle"], ["footer", "about"], ["footer", "world"]];
+    const pairs = [["terminal", "language"], ["terminal", "theme"], ["terminal", "heading"], ["terminal", "subtitle"], ["terminal", "about"], ["terminal", "world"], ["selector", "language"], ["selector", "theme"], ["selector", "terminal"], ["selector", "footer"], ["footer", "panel"], ["footer", "heading"], ["footer", "subtitle"], ["footer", "about"], ["footer", "world"]];
     return { boxes, overlaps: Object.fromEntries(pairs.map(([a, b]) => [`${a}/${b}`, overlap(boxes[a], boxes[b])])), overflow: Math.max(document.documentElement.scrollWidth - innerWidth, document.querySelector("#root").scrollWidth - document.querySelector("#root").clientWidth) };
   });
   console.log(`geometry ${label}: ${JSON.stringify(result)}`);
@@ -44,34 +44,28 @@ async function geometry(page, label) {
   expect(result.boxes.selector.right).toBeLessThanOrEqual(page.viewportSize().width + 1);
 }
 
-async function localPopup(page, trigger, width) {
-  const hero = page.locator("#hero > .max-w-3xl");
-  const heroTop = () => hero.evaluate(element => element.getBoundingClientRect().top + document.querySelector('#root').scrollTop);
-  const before = await heroTop();
+async function floatingPopup(page, name, width) {
+  const trigger = page.getByRole("button", { name: `Select ${name}` });
+  const layout = () => page.locator(".site-terminal, #hero").evaluateAll(elements =>
+    elements.map(element => element.getBoundingClientRect().toJSON())
+  );
+  const before = await layout();
   await trigger.click();
-  const panel = page.locator(".mode-toggle--library .mode-toggle-dropdown-panel:visible");
+  const panel = page.locator("body > .site-controls-dropdown-panel:visible");
   await expect(panel).toBeVisible();
+  await expect(panel).toHaveCSS("position", "absolute");
   await expect.poll(() => panel.evaluate(element => getComputedStyle(element).opacity)).toBe('1');
-  const details = await panel.evaluate(element => {
-    const r = element.getBoundingClientRect();
-    const intersects = other => {
-      const b = other.getBoundingClientRect();
-      return Math.max(0, Math.min(r.right, b.right) - Math.max(r.left, b.left)) * Math.max(0, Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top));
-    };
-    return { position: getComputedStyle(element).position, left: r.left, right: r.right, top: r.top, bottom: r.bottom, overlaps: [...document.querySelectorAll('.site-terminal, .site-theme-switcher, #hero h1, #hero p, #hero button, #hero a, #projects h2, #projects h3, #projects p')].map(intersects) };
-  });
-  expect(details.position).toBe("static");
-  expect(details.left).toBeGreaterThanOrEqual(0);
-  expect(details.right).toBeLessThanOrEqual(width);
-  expect(details.top).toBeGreaterThanOrEqual(0);
-  expect(details.bottom).toBeLessThanOrEqual(720);
-  expect(details.overlaps.every(area => area === 0)).toBe(true);
-  expect(await heroTop()).toBeGreaterThan(before);
-  const label = (await trigger.getAttribute('aria-label')).includes('variant') ? 'variant' : 'version';
-  await capture(page, `local-${label}-${new URL(page.url()).port}`, width);
+  const menu = await panel.boundingBox();
+  const button = await trigger.boundingBox();
+  expect(menu.x).toBeGreaterThanOrEqual(0);
+  expect(menu.x + menu.width).toBeLessThanOrEqual(width);
+  expect(Math.abs(menu.y - (button.y + button.height))).toBeLessThanOrEqual(1);
+  expect(menu.y + menu.height).toBeLessThanOrEqual(page.viewportSize().height);
+  expect(await layout()).toEqual(before);
+  await capture(page, `floating-${name}-${new URL(page.url()).port}`, width);
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
-  await expect.poll(async () => Math.abs(await heroTop() - before)).toBeLessThan(1);
+  expect(await layout()).toEqual(before);
 }
 
 async function touchCheck(browser) {
@@ -89,7 +83,12 @@ async function touchCheck(browser) {
     await expect.poll(() => page.locator('#root').evaluate(element => element.scrollTop)).toBeGreaterThan(start);
     await page.goto(`${preview}/2d?variant=actual`);
     await expect(page.locator(path)).toHaveCount(1);
-    expect(await page.evaluate(() => [document.documentElement, document.body, document.querySelector('#root')].map(element => getComputedStyle(element).touchAction))).toEqual(['none', 'none', 'none']);
+    expect(await page.evaluate(() => [document.documentElement, document.body, document.querySelector('#root')].map(element => getComputedStyle(element).touchAction))).toEqual(['pan-y', 'pan-y', 'pan-y']);
+    const actualStart = await page.locator('#root').evaluate(element => element.scrollTop);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y: 600 }] });
+    for (const y of [550, 500, 450, 400, 350, 300]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 300, y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => page.locator('#root').evaluate(element => element.scrollTop)).toBeGreaterThan(actualStart);
   } finally { await context.close(); }
 }
 
@@ -103,12 +102,35 @@ async function footerClearance(page) {
       const rect = element.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0 && element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
     });
-    return { overlap, hits, selectorTop: selector.top, selectorRight: selector.right };
+    const toolbar = document.querySelector(".site-toolbar");
+    const toolbarRight = toolbar.getBoundingClientRect().right;
+    const row = toolbar.parentElement;
+    const controlsRight = row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight);
+    return { overlap, hits, selectorTop: selector.top, toolbarRight, controlsRight };
   });
   expect(result.overlap).toBe(0);
   expect(result.hits).toEqual([true, true]);
   expect(result.selectorTop).toBeLessThan(200);
-  expect(result.selectorRight).toBeGreaterThan(300);
+  expect(result.toolbarRight).toBe(result.controlsRight);
+}
+
+async function controlsAppearance(page) {
+  return page.evaluate(() => {
+    const read = (selector, properties) => {
+      const style = getComputedStyle(document.querySelector(selector));
+      return properties.map(property => style[property]);
+    };
+    const surface = ["backgroundColor", "borderTopColor", "borderTopLeftRadius"];
+    const label = ["color", "fontSize", "paddingInlineStart", "paddingInlineEnd"];
+    return {
+      language: read(".site-language-selector .p-dropdown", surface),
+      languageLabel: read(".site-language-selector .p-dropdown-label", label),
+      version: read(".mode-toggle .p-dropdown", surface),
+      versionLabel: read(".mode-toggle .p-dropdown-label", label),
+      terminalHeader: read(".site-terminal .p-accordion-header-link", [...surface, "color", "paddingTop", "paddingInlineStart"]),
+      terminalEditor: read("#terminalEditor", ["backgroundColor", "color", "fontFamily", "fontSize"]),
+    };
+  });
 }
 
 async function settledRoundtrip(browser) {
@@ -117,14 +139,36 @@ async function settledRoundtrip(browser) {
     await page.goto(`${preview}/2d?variant=actual`);
     await expect(page.locator(path)).toHaveCount(1);
     await footerClearance(page);
-    await page.goto(`${preview}/2d`);
+    await page.goto(`${preview}/2d?variant=library`);
+    const terminal = await openTerminal(page);
+    const editor = page.locator("#terminalEditor");
+    await editor.click();
+    await page.keyboard.type("help");
+    await page.keyboard.press("Enter");
+    await expect(editor).toContainText("clears the console");
+    const controls = page.locator(".site-language-selector .p-dropdown, .mode-toggle .p-dropdown, .site-theme-button, .site-terminal, #terminalEditor");
+    const initialLayout = await controls.evaluateAll(elements => {
+      window.sharedControls = elements;
+      return elements.map(element => element.getBoundingClientRect().toJSON());
+    });
+    const currentLayout = () => controls.evaluateAll(elements =>
+      elements.map(element => element.getBoundingClientRect().toJSON())
+    );
+    const appearance2d = await controlsAppearance(page);
     const selector = page.getByRole('button', { name: /select version/i });
     await selector.click();
+    const menuBackground2d = await page.locator(".mode-toggle-dropdown-panel:visible").evaluate(panel => getComputedStyle(panel).backgroundColor);
     await page.getByRole('option', { name: '3D' }).click();
     await expect(page).toHaveURL(/force=3d/);
     await expect(page.locator('.mode-toggle .p-dropdown-label').first()).toHaveText('3D');
     await expect(page.locator('.mode-toggle-dropdown-panel:visible')).toHaveCount(0);
     await expect(page.locator('canvas')).toBeVisible();
+    await expect(terminal).toHaveAttribute("aria-expanded", "true");
+    await expect(editor).toContainText("clears the console");
+    expect(await controls.evaluateAll(elements => elements.every((element, index) => element === window.sharedControls[index]))).toBe(true);
+    expect(await currentLayout()).toEqual(initialLayout);
+    await page.evaluate(() => document.activeElement?.blur());
+    await expect.poll(() => controlsAppearance(page)).toEqual(appearance2d);
     expect(await page.evaluate(() => [document.documentElement, document.body, document.querySelector('#root')].map(element => getComputedStyle(element).touchAction))).toEqual(['none', 'none', 'none']);
     await expect.poll(async () => {
       const png = await page.screenshot({ clip: { x: 0, y: 320, width: 375, height: 300 } });
@@ -150,27 +194,54 @@ async function settledRoundtrip(browser) {
     await expect(page.locator('canvas')).toBeVisible();
     await expect(page).toHaveURL(/force=3d/);
     await selector.click();
+    const menuBackground3d = await page.locator(".mode-toggle-dropdown-panel:visible").evaluate(panel => getComputedStyle(panel).backgroundColor);
+    expect(menuBackground3d).toBe(menuBackground2d);
+    await page.evaluate(() => { Math.random = () => 0.1; });
     await page.getByRole('option', { name: '2D' }).click();
     await expect(page).toHaveURL(/\/2d$/);
     await expect(page.locator('.mode-toggle .p-dropdown-label').first()).toHaveText('2D');
     await expect(page.locator('.mode-toggle-dropdown-panel:visible')).toHaveCount(0);
-    await page.locator(image).evaluate(element => element.decode());
-    await expect(page.locator(image)).toBeVisible();
-    await capture(page, 'roundtrip-library', 375);
+    await assertVariant(page, "actual");
+    await expect(terminal).toHaveAttribute("aria-expanded", "true");
+    await expect(editor).toContainText("clears the console");
+    expect(await controls.evaluateAll(elements => elements.every((element, index) => element === window.sharedControls[index]))).toBe(true);
+    expect(await currentLayout()).toEqual(initialLayout);
+    await capture(page, 'roundtrip-random-actual', 375);
     expect(errors).toEqual([]);
   } finally { await context.close(); }
+}
+
+async function openTerminal(page) {
+  const terminal = page.locator(".site-terminal .p-accordion-header-link");
+  if ((await terminal.getAttribute("aria-expanded")) === "false") {
+    await terminal.press("Enter");
+  }
+  await expect(page.locator("#terminalEditor")).toBeVisible();
+  await expect.poll(() => terminal.evaluate(header => {
+    const container = header.closest(".site-terminal");
+    const body = container.querySelector(".site-terminal-body");
+    return body && container.getBoundingClientRect().bottom >= body.getBoundingClientRect().bottom;
+  })).toBe(true);
+  return terminal;
 }
 
 async function controlChecks(browser, width) {
   const { context, page, errors } = await pageFor(browser, width);
   try {
-    await page.goto(`${preview}/2d`);
+    await page.goto(`${preview}/2d?variant=library`);
     await assertVariant(page, "library");
+    await assertSelectorAlignment(page);
+    const themeButton = page.getByRole("button", { name: "Switch color theme" });
+    await themeButton.press("Space");
+    await expect(themeButton).toHaveAttribute("aria-pressed", "true");
+    await themeButton.press("Space");
+    await expect(themeButton).toHaveAttribute("aria-pressed", "false");
     await page.evaluate(() => document.fonts.ready);
+    const terminal = await openTerminal(page);
     await capture(page, "preview-library-open-selector-closed", width);
     await geometry(page, `${width} terminal open`);
-    await localPopup(page, page.getByRole("button", { name: /select version/i }), width);
-    const terminal = page.locator(".site-terminal .p-accordion-header-link");
+    await floatingPopup(page, "version", width);
+    await floatingPopup(page, "language", width);
     await terminal.focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("#terminalEditor")).toBeHidden();
@@ -197,9 +268,7 @@ async function controlChecks(browser, width) {
     await page.locator("#hero a").click({ trial: true });
     expect(await page.locator("#root").evaluate(root => root.scrollTop)).toBe(0);
     const selector = page.getByRole("button", { name: /select version/i });
-    await selector.click();
-    await capture(page, "preview-library-collapsed-selector-open", width);
-    await page.keyboard.press("Escape");
+    await floatingPopup(page, "version", width);
     await terminal.focus();
     await page.keyboard.press("Enter");
     const editor = page.locator("#terminalEditor");
@@ -247,6 +316,47 @@ async function controlChecks(browser, width) {
 async function assertVariant(page, variant) {
   await expect(page.locator(image)).toHaveCount(variant === "library" ? 1 : 0);
   await expect(page.locator(path)).toHaveCount(variant === "actual" ? 1 : 0);
+}
+
+async function randomVariantChecks(browser) {
+  for (const [random, variant, other] of [[0.1, "actual", "library"], [0.9, "library", "actual"]]) {
+    const { context, page, errors } = await pageFor(browser, 375);
+    try {
+      await page.addInitScript(value => { Math.random = () => value; }, random);
+      await page.goto(`${preview}/2d`);
+      await assertVariant(page, variant);
+      await page.evaluate(value => {
+        Math.random = () => value;
+        history.replaceState(null, "", "/2d?variant=invalid");
+      }, 1 - random);
+      await assertVariant(page, variant);
+      await page.evaluate(value => history.pushState(null, "", "/2d?variant=" + value), other);
+      await assertVariant(page, other);
+      await page.goBack();
+      await assertVariant(page, variant);
+      expect(errors).toEqual([]);
+    } finally { await context.close(); }
+  }
+  console.log("Both random 2D variants, stable selection, and explicit overrides PASS");
+}
+
+async function assertSelectorAlignment(page) {
+  const clipped = await page.locator(".site-controls-dropdown .p-dropdown-label").evaluateAll(labels =>
+    labels.filter(label => label.scrollWidth > label.clientWidth).map(label => label.textContent)
+  );
+  expect(clipped).toEqual([]);
+  const controls = await page.locator(".site-controls-dropdown, .site-theme-button").evaluateAll(elements => elements.map(element => {
+    const { top, height, left, right } = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return { left, right, appearance: { top, height, background: style.backgroundColor, radius: style.borderRadius } };
+  }));
+  expect(controls).toHaveLength(3);
+  for (let index = 1; index < controls.length; index++) {
+    expect(controls[index].appearance).toEqual(controls[0].appearance);
+    expect(controls[index].left).toBeGreaterThan(controls[index - 1].right);
+  }
+  const rightEdge = await page.locator(".site-toolbar").evaluate(element => element.getBoundingClientRect().right);
+  expect(controls.at(-1).right).toBe(rightEdge);
 }
 
 async function assertHeroContrast(page, state) {
@@ -299,13 +409,19 @@ async function assertHeroContrast(page, state) {
 async function previewChecks(browser, width) {
   const { context, page, errors } = await pageFor(browser, width);
   try {
-    for (const [query, variant] of [["?variant=actual", "actual"], ["?variant=library", "library"], ["", "library"], ["?variant=invalid", "library"]]) {
-      await page.goto(`${preview}/2d${query}`);
+    for (const variant of ["actual", "library"]) {
+      await page.goto(`${preview}/2d?variant=${variant}`);
       await assertVariant(page, variant);
-      await capture(page, `preview-${query ? query.slice(9) : "bare"}`, width);
-      await expect(page.getByRole("button", { name: "Select 2D variant" })).toHaveCount(0);
+      await capture(page, `preview-${variant}`, width);
+      await assertSelectorAlignment(page);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
+    await page.goto(`${preview}/2d?variant=actual`);
+    await assertVariant(page, "actual");
+    await page.locator("#hero button").click();
+    await expect.poll(() => page.locator("#about").evaluate(element => element.getBoundingClientRect().top)).toBeLessThan(150);
+    await page.locator("#hero a").click();
+    await expect(page).toHaveURL(/force=3d/);
     await page.goto(`${preview}/2d?variant=library`);
     const img = page.locator(image);
     const dimensions = await img.evaluate(async element => {
@@ -365,7 +481,7 @@ async function previewChecks(browser, width) {
       await assertHeroContrast(page, `${theme} focus`);
       if (theme === "dark") {
         const previousPanel = await page.locator("#hero > .max-w-3xl").evaluate(element => getComputedStyle(element).backgroundColor);
-        await page.locator(".site-theme-switcher .pi-moon").click();
+        await page.getByRole("button", { name: "Switch color theme" }).click();
         await expect(page.locator("#theme-link")).toHaveAttribute("href", /lara-light-purple/);
         await expect.poll(() => page.locator("#hero > .max-w-3xl").evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe(previousPanel);
       }
@@ -381,60 +497,41 @@ async function previewChecks(browser, width) {
 async function devChecks(browser, width) {
   const { context, page, errors } = await pageFor(browser, width);
   try {
-    await page.goto(`${dev}/2d`);
+    await page.goto(`${dev}/2d?variant=actual`);
     await assertVariant(page, "actual");
-    await capture(page, "dev-bare-actual", width);
+    await capture(page, "dev-actual", width);
     await page.evaluate(() => { window.__qaMarker = true; });
-    const trigger = page.getByRole("button", { name: "Select 2D variant" });
-    const selection = page.locator(".mode-toggle .p-dropdown-label").last();
-    for (const [label, variant] of [["Library", "library"], ["Actual", "actual"]]) {
-      await trigger.click();
-      await page.getByRole("option", { name: label }).click();
+    const trigger = page.getByRole("button", { name: "Select version" });
+    for (const variant of ["library", "actual"]) {
+      await page.evaluate(value => history.pushState(null, "", "/2d?variant=" + value), variant);
       await expect(page).toHaveURL(new RegExp(`variant=${variant}`));
-      await expect(selection).toHaveText(label);
       await assertVariant(page, variant);
       await capture(page, `dev-switched-${variant}`, width);
       expect(await page.evaluate(() => window.__qaMarker)).toBe(true);
     }
     await page.goBack();
     await expect(page).toHaveURL(/variant=library/);
-    await expect(selection).toHaveText("Library");
     await assertVariant(page, "library");
-    await localPopup(page, page.getByRole("button", { name: /select version/i }), width);
-    await localPopup(page, trigger, width);
+    await floatingPopup(page, "version", width);
     expect(await page.evaluate(() => window.__qaMarker)).toBe(true);
     if (width === 375) {
       await page.goto(`${dev}/2d?variant=library`);
       await page.evaluate(() => { window.__qaMarker = true; });
       expect(await page.locator('#root').evaluate(root => root.scrollTop)).toBe(0);
+      await openTerminal(page);
       await trigger.click();
-      await expect(page.locator('.mode-toggle-dropdown-panel:visible')).toBeVisible();
-      await capture(page, 'dev-variant-natural-open', width);
+      const versionPanel = page.locator('.mode-toggle-dropdown-panel:visible');
+      await expect(versionPanel).toBeVisible();
+      await expect.poll(() => versionPanel.evaluate(panel => getComputedStyle(panel).opacity)).toBe("1");
+      const before = (await versionPanel.boundingBox()).y;
       await page.mouse.move(180, 500);
-      await page.mouse.wheel(0, 360);
+      await page.mouse.wheel(0, 24);
       await expect.poll(() => page.locator('#root').evaluate(root => root.scrollTop)).toBeGreaterThan(0);
-      await expect(page.locator('.mode-toggle-dropdown-panel:visible')).toBeVisible();
-      const clearance = await page.evaluate(() => {
-        const footer = document.querySelector('#root > .absolute.bottom-0').getBoundingClientRect();
-        return [...document.querySelectorAll('#hero > .max-w-3xl, #hero h1, #hero p, #hero button, #hero a')].map(element => {
-          const r = element.getBoundingClientRect();
-          const x = r.left + r.width / 2;
-          const y = r.top + r.height / 2;
-          return { name: element.tagName, top: r.top, bottom: r.bottom, footerTop: footer.top, hit: element.contains(document.elementFromPoint(x, y)) };
-        });
-      });
-      console.log(`open variant hero clearance: ${JSON.stringify(clearance)}`);
-      for (const item of clearance) {
-        expect(item.top).toBeGreaterThanOrEqual(0);
-        expect(item.bottom).toBeLessThanOrEqual(item.footerTop);
-        expect(item.hit).toBe(true);
-      }
-      await page.locator('#hero button').click({ trial: true });
-      await page.locator('#hero a').click({ trial: true });
-      await capture(page, 'dev-variant-hero-reachable', width);
+      await expect.poll(async () => (await versionPanel.boundingBox()).y).toBeLessThan(before);
+      const button = await trigger.boundingBox();
+      expect(Math.abs((await versionPanel.boundingBox()).y - (button.y + button.height))).toBeLessThanOrEqual(1);
       await page.keyboard.press('Escape');
-      await expect(page.locator('.mode-toggle-dropdown-panel:visible')).toHaveCount(0);
-      await capture(page, 'dev-variant-dismissed', width);
+      await expect(versionPanel).toBeHidden();
     }
     await page.locator('#projects').scrollIntoViewIfNeeded();
     const scrollGeometry = await page.evaluate(() => {
@@ -450,14 +547,14 @@ async function devChecks(browser, width) {
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         return !!hit?.closest('.mode-toggle, .mode-toggle-dropdown-panel');
       }));
-      return { selectorBottom: selector.bottom, projectTop: project.top, scrollTop: document.querySelector('#root').scrollTop, position: getComputedStyle(document.querySelector('.mode-toggle')).position, controlCount: controls.length, intersections, hits };
+      return { selectorBottom: selector.bottom, projectTop: project.top, scrollTop: document.querySelector('#root').scrollTop, position: getComputedStyle(document.querySelector('.site-controls')).position, controlCount: controls.length, intersections, hits };
     });
     console.log(`project scroll ${width}: ${JSON.stringify(scrollGeometry)}`);
     expect(scrollGeometry.scrollTop).toBeGreaterThan(0);
     expect(scrollGeometry.position).toBe('relative');
     expect(scrollGeometry.selectorBottom).toBeLessThanOrEqual(scrollGeometry.projectTop);
     expect(scrollGeometry.selectorBottom).toBeLessThanOrEqual(0);
-    expect(scrollGeometry.controlCount).toBeGreaterThanOrEqual(2);
+    expect(scrollGeometry.controlCount).toBe(1);
     expect(scrollGeometry.intersections.every(area => area === 0)).toBe(true);
     expect(scrollGeometry.hits.length).toBeGreaterThan(0);
     expect(scrollGeometry.hits.every(hit => !hit)).toBe(true);
@@ -475,6 +572,7 @@ try {
     await devChecks(browser, 375);
   } else {
     await touchCheck(browser);
+    await randomVariantChecks(browser);
     await settledRoundtrip(browser);
     for (const width of [375, 768, 1280]) {
       await controlChecks(browser, width);

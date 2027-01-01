@@ -17,9 +17,8 @@
   "toggle3d": "Enter 3D",
   "version3d": "3D",
   "version2d": "2D",
-  "2dVariantActual": "Actual",
-  "2dVariantLibrary": "Library",
   "selectVersion": "Select version",
-  "select2dVariant": "Select 2D variant",
-  "viewOnGitHub": "View on GitHub"
+  "viewOnGitHub": "View on GitHub",
+  "selectLanguage": "Select language",
+  "toggleTheme": "Switch color theme"
 }

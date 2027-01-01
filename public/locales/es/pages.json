@@ -1,8 +1,48 @@
 {
-  "about-me" : "Desarrollador Full Stack Junior, ecidido a crecer profesionalmente, siempre ansioso por aprender y listo para enfrentar nuevos desafios.",
-  "skills": "Siempre listo para adaptarme y aprender.",
+  "heroTitle": "Desarrollador de software full stack",
+  "heroSubtitle": "Kevin De Jesus Sinchi Soto · Aplicaciones empresariales, API REST y automatización de despliegues",
+  "heroCtaAbout": "Sobre Mí",
+  "heroCta3d": "Entrar al Mundo 3D",
+  "aboutTitle": "Sobre Mí",
+  "contactTitle": "Contacto",
+  "skillsTitle": "Habilidades",
+  "projectsTitle": "Proyectos",
+  "about-me": "Desarrollo y mantengo aplicaciones empresariales y sistemas de gestión. Me encargo de la implementación técnica y colaboro con mi equipo para crear software adaptable y fácil de mantener.",
+  "aboutDirection": "Me estoy especializando en Cloud y DevOps. En proyectos personales, exploro cómo usar agentes de programación para automatizar tareas de desarrollo.",
+  "skills": "Tecnologías que uso para crear interfaces, desarrollar servicios de backend y automatizar la entrega de software.",
+  "skillCategories": {
+    "frontend": "Frontend",
+    "backend": "Backend",
+    "delivery": "DevOps y entrega de software",
+    "databases": "Bases de datos"
+  },
+  "experience": {
+    "title": "Experiencia profesional",
+    "internTitle": "Desarrollador web en prácticas",
+    "labitech": {
+      "period": "Julio de 2023 – Actualidad",
+      "description": "Desarrollo y mantengo aplicaciones empresariales y sistemas de gestión con React, Vue.js, Blazor, Spring Boot y .NET. Integro API REST y contribuyo a automatizar la compilación y los despliegues con Docker, GitLab CI/CD y Git."
+    },
+    "dm": {
+      "period": "Abril – julio de 2023",
+      "description": "Desarrollé componentes reutilizables con React y TypeScript para paneles interactivos, gráficos y widgets configurables."
+    },
+    "aicod": {
+      "period": "Abril – julio de 2023",
+      "description": "Desarrollé funcionalidades web con PHP, MySQL y HTML, integré bases de datos y presté asistencia técnica para una plataforma de soporte."
+    }
+  },
   "contacts": "Interesado en mi trabajo? Contactame!",
   "project-memories" : "Memories es un sitio para compartir recuerdos de animales u otras categorias. Desarrollado con Django, utiliza SQLite para la base de datos, Bootstrap para el diseño responsivo y JavaScript para la interactividad.",
   "project-wordlesolver" : "Worldle Solver es una aplicacion desarrollada con .NET MAUI Blazor para resolver el juego Wordle. Utiliza algoritmos logicos y una interfaz intuitiva para sugerir posibles soluciones segun tu progreso.",
-  "project-resume" : "Resume es un sitio web de portafolio desarrollado con React.js y React Three Fiber para mostrar experiencias, habilidades y proyectos de manera interactiva. Integra graficos 3D para una experiencia moderna y atractiva."
+  "project-resume" : "Resume es un sitio web de portafolio desarrollado con React.js y React Three Fiber para mostrar experiencias, habilidades y proyectos de manera interactiva. Integra graficos 3D para una experiencia moderna y atractiva.",
+  "toggle2d": "Entrar en 2D",
+  "toggle3d": "Entrar al Mundo 3D",
+  "version3d": "3D",
+  "version2d": "2D",
+  "selectVersion": "Seleccionar versión",
+  "viewOnGitHub": "Ver en GitHub",
+  "selectLanguage": "Seleccionar idioma",
+  "sceneJump": "Saltar",
+  "toggleTheme": "Cambiar tema de color"
 }

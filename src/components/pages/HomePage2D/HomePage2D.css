@@ -1,0 +1,167 @@
+/* HomePage2D.css — scoped styles for the 2D homepage */
+
+.homepage-2d--library {
+  isolation: isolate;
+}
+
+html:has(#root > .homepage-2d),
+body:has(#root > .homepage-2d),
+#root:has(> .homepage-2d) {
+  touch-action: pan-y pinch-zoom;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #root:has(> .homepage-2d) {
+    scroll-behavior: smooth;
+  }
+}
+
+#root:has(> .homepage-2d:not(.homepage-2d--library)) {
+  background: var(--surface-ground);
+}
+
+.homepage-2d > #hero {
+  align-items: flex-start !important;
+  padding-top: 0 !important;
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)) !important;
+}
+
+.homepage-2d--library > #hero.surface-ground {
+  background-color: transparent !important;
+}
+
+.homepage-2d :is(.hero-panel, #contact > .section-content) {
+  max-width: 48rem;
+}
+
+.homepage-2d .section-content {
+  max-width: 56rem;
+}
+
+.homepage-2d > #hero > .hero-panel {
+  position: relative;
+  z-index: 2;
+}
+
+.homepage-2d > #hero .p-button {
+  justify-content: center;
+  min-height: 2.75rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero > .hero-panel {
+  padding: 1rem;
+}
+
+.site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero h1 {
+  font-size: clamp(2rem, 4vw, 2.5rem) !important;
+  line-height: 1.1 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0.5rem !important;
+}
+
+.site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero p {
+  font-size: 1rem !important;
+  margin-bottom: 1rem !important;
+}
+
+.site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero .hero-actions {
+  flex-direction: row !important;
+}
+
+.site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero .p-button {
+  flex: 1;
+  max-width: 14rem;
+  font-size: 0.8rem;
+  padding: 0.75rem;
+}
+
+@media (max-width: 768px) {
+  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="false"]) ~ .homepage-2d > #hero h1 {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="false"]) ~ .homepage-2d > #hero p {
+    margin-bottom: 1rem !important;
+  }
+
+  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero > .hero-panel {
+    padding: 0.5rem;
+  }
+
+  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero h1,
+  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero p {
+    margin-bottom: 0 !important;
+  }
+
+  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero p {
+    margin-top: 0;
+  }
+
+  .site-controls:has(.site-terminal .p-accordion-header-link[aria-expanded="true"]) ~ .homepage-2d > #hero .hero-actions {
+    gap: 0.25rem !important;
+  }
+}
+
+.homepage-2d--library > #hero > .hero-panel {
+  box-sizing: border-box;
+  width: 100%;
+  padding: clamp(1rem, 3vw, 2rem);
+  background-color: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+}
+
+.homepage-2d--library > #hero .p-button-outlined {
+  color: var(--text-color);
+  border-color: currentColor;
+}
+
+.homepage-2d--library > #hero .p-button-outlined:hover,
+.homepage-2d--library > #hero .p-button-outlined:active {
+  color: var(--text-color);
+  background-color: var(--surface-hover);
+  border-color: currentColor;
+}
+
+.homepage-2d--library > #hero .p-button-outlined:focus-visible {
+  outline: 2px solid var(--text-color);
+  outline-offset: 3px;
+}
+
+/* Enable text selection on the 2D page.
+   The global rule in index.css disables selection for the 3D canvas interactions,
+   but a scrollable text page needs selectable text. */
+#root .homepage-2d,
+#root .homepage-2d * {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+}
+
+/* Section spacing — consistent vertical rhythm */
+.homepage-2d > section,
+.homepage-2d > div[id] {
+  padding-top: 4rem;
+  padding-bottom: 4rem;
+}
+
+/* Typography overrides for 2D layout */
+.homepage-2d h1,
+.homepage-2d h2,
+.homepage-2d h3 {
+  letter-spacing: -0.02em;
+}
+
+/* Responsive tweaks */
+@media (max-width: 768px) {
+  .homepage-2d > section,
+  .homepage-2d > div[id] {
+    padding-top: 2.5rem;
+    padding-bottom: 2.5rem;
+  }
+}

@@ -1,40 +1,67 @@
-import { Route, Switch } from "wouter";
-import Overlay from "./components/Overlay/Overlay";
-import Background from "./components/background/Background";
-import Test from "./components/Test/Test";
-import HomePage from "./components/HomePage";
-import pages from "./components/Frames/index";
-import { useMemo } from "react";
+import { Route, Switch, useLocation } from "wouter";
+import Overlay from "./components/layout/Overlay/Overlay";
+import HomePage2D from "./components/pages/HomePage2D";
+import { get2dVariant } from "./components/pages/HomePage2D/variantUtils";
+import pages from "./components/pages/index";
+import { lazy, StrictMode, Suspense, useEffect } from "react";
+import { useDevicePerformance } from "./hooks/useDevicePerformance";
+
+const Background = lazy(() => import("./components/pages/OldBackground/Background"));
+const Test = lazy(() => import("./components/pages/Test/Test"));
+const HomePage = lazy(() => import("./components/pages/HomePage"));
+
+const HomePageRoute = () => {
+  const { tier } = useDevicePerformance();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if ((tier === "minimal" || tier === "low") && params.get("force") !== "3d") {
+      const variant = get2dVariant(params);
+      setLocation(variant ? `/2d?variant=${variant}` : "/2d");
+    }
+  }, [tier, setLocation]);
+
+  if (tier === "detecting") {
+    return null;
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("force") !== "3d" && (tier === "minimal" || tier === "low")) {
+    return null;
+  }
+
+  return <HomePage tier={tier} />;
+};
 
 export const App = () => {
-  const pagesroutes = useMemo(() => pages, []);
-
   return (
     <>
       <Overlay />
-      <Switch>
-        <Route path="/" component={HomePage} />
+      <Suspense fallback={null}>
+        <Switch>
+          <Route path="/" component={HomePageRoute} />
+          {/* Keep Strict Mode effect replay away from Fiber's WebGL canvas teardown. */}
+          <Route path="/2d">
+            <StrictMode>
+              <HomePage2D />
+            </StrictMode>
+          </Route>
 
-        {pagesroutes.map((item) => (
-          <Route
-            key={item.id}
-            path={`/page/${item.relativeUrl}`}
-            component={item.component}
-          />
-        ))}
+          {pages.map((item) => (
+            <Route
+              key={item.id}
+              path={`/page/${item.relativeUrl}`}
+              component={item.component}
+            />
+          ))}
 
-        <Route path="/test/">
-          <Test />
-        </Route>
-        <Route path="/test/:id">
-          <Test />
-        </Route>
-        <Route path="/old/">
-          <Background />
-        </Route>
-
-        <Route>404: No such page!</Route>
-      </Switch>
+          <Route path="/test/" component={Test} />
+          <Route path="/test/:id" component={Test} />
+          <Route path="/old/" component={Background} />
+          <Route>404: No such page!</Route>
+        </Switch>
+      </Suspense>
     </>
   );
 };

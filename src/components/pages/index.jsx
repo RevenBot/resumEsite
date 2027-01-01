@@ -1,9 +1,11 @@
-import AboutMe from "./AboutMe/AboutMe";
-import Contact from "./Contacts/Contact";
-import Memories from "./Projects/Memories";
-import Resume from "./Projects/Resume";
-import WordleSolver from "./Projects/WordleSolver";
-import Skills from "./Skills/Skills";
+import { lazy } from "react";
+
+const AboutMe = lazy(() => import("./AboutMe/AboutMe"));
+const Contact = lazy(() => import("./Contacts/Contact"));
+const Memories = lazy(() => import("./Projects/Memories"));
+const Resume = lazy(() => import("./Projects/Resume"));
+const WordleSolver = lazy(() => import("./Projects/WordleSolver"));
+const Skills = lazy(() => import("./Skills/Skills"));
 
 const frames = [
   {

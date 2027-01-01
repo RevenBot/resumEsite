@@ -64,7 +64,7 @@ function Screen({ frame, panel, children, ...props }) {
       ></mesh>
       <mesh scale={1} geometry={nodes[panel].geometry}>
         <meshBasicMaterial toneMapped={false}>
-          <RenderTexture width={512} height={512} attach="map" anisotropy={16}>
+          <RenderTexture width={256} height={256} samples={0} attach="map" anisotropy={4}>
             {children}
           </RenderTexture>
         </meshBasicMaterial>
